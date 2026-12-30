@@ -168,13 +168,27 @@ class Game {
     const body = document.body, touch = body.classList.contains('touch');
     const portrait = innerHeight > innerWidth;
     body.classList.toggle('portrait', portrait);
-    // en vertical táctil el juego ocupa el ancho de arriba y deja la mitad inferior a los controles
-    const vw = innerWidth, vh = touch && portrait ? innerHeight * 0.5 : innerHeight;
+    // En táctil el juego se encoge para que los controles no tapen la imagen:
+    // en vertical se queda encima de ellos y en horizontal entre la cruceta y los botones.
+    let vw = innerWidth, vh = innerHeight, mx = 0;
+    if (touch) {
+      const box = (sel) => document.querySelector(sel)?.getBoundingClientRect();
+      const pad = box('#touch .pad'), btns = box('#touch .btns'), menu = box('#touch .menu');
+      if (portrait && pad && btns) {
+        const top = Math.min(pad.top, btns.top, menu ? menu.top : Infinity);
+        vh = Math.max(innerHeight * 0.4, top - 12 - 12);
+      } else if (!portrait && pad && btns) {
+        mx = Math.max(pad.right, innerWidth - btns.left, menu ? innerWidth - menu.left : 0) + 6;
+        // si apartarse deja la imagen demasiado pequeña, se acepta algo de solape
+        mx = Math.min(mx, innerWidth * 0.22);
+        vw = innerWidth - mx * 2;
+      }
+    }
     let s = Math.min(vw / W, vh / H);
     if (Settings.data.pixelPerfect && s >= 1) {
       const dpr = devicePixelRatio || 1, exact = Math.max(1, Math.floor(s * dpr)) / dpr;
       // en un móvil el múltiplo entero puede dejar la imagen mucho más pequeña: ahí se prioriza el tamaño
-      if (!touch || exact >= s * 0.88) s = exact;
+      if (!touch || exact >= s * 0.95) s = exact;
     }
     const w = Math.floor(W * s), h = Math.floor(H * s);
     this.canvas.style.width = w + 'px';

@@ -38,9 +38,9 @@ body.touch.portrait #touch{--pad:clamp(140px,42vw,196px);--btn:clamp(62px,19vw,8
   min-height:36px;padding:0 14px;border-radius:9px;font-size:12px;letter-spacing:.6px}
 body.touch.portrait #touch .menu{top:auto;bottom:calc(var(--edge) + var(--btn) * 1.65 + 18px + env(safe-area-inset-bottom));min-height:44px}
 
-/* En horizontal los controles van sobre la imagen: más discretos mientras no se tocan */
-body.touch:not(.portrait) #touch button{background:#ffffff0e;border-color:#ffffff24;color:#fff9}
-body.touch:not(.portrait) .pad{background:none}
+/* En horizontal los controles van a los lados de la imagen: algo más pequeños para no encogerla de más */
+body.touch:not(.portrait) #touch{--pad:clamp(108px,28vmin,150px);--btn:clamp(48px,13.5vmin,64px)}
+body.touch:not(.portrait) #touch button{background:#ffffff12;border-color:#ffffff2a;color:#fffa}
 
 .hint{display:none;position:absolute;left:0;right:0;text-align:center;color:#ffffff40;
   font:500 12px/1.4 system-ui,sans-serif;letter-spacing:.3px;pointer-events:none;
