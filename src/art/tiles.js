@@ -1,5 +1,5 @@
 // Tileset y objetos del mundo, generados proceduralmente con variación determinista.
-import { makeCanvas, ctx2d, painter, paint, outline } from '../engine/gfx.js';
+import { makeCanvas, ctx2d, painter, paint, selout, shade, hex, toHex, mix } from '../engine/gfx.js';
 import { hash } from '../engine/util.js';
 
 const T = 16;
@@ -208,15 +208,46 @@ function wood(P, ox, oy, x, y) {
   }
 }
 
+// Tonos con desplazamiento de matiz (sombras frías, luces cálidas), memorizados.
+const toneMemo = new Map();
+function tone(base, k, step = 0.55) {
+  const key = base + k + ':' + step;
+  if (!toneMemo.has(key)) toneMemo.set(key, shade(base, k, { step }));
+  return toneMemo.get(key);
+}
+
+const FLAG_BASES = {
+  warm: ['#5b5d6b', '#626470', '#565868', '#5e5a66'],
+  cold: ['#5d6274', '#585d70', '#646a7e', '#5a6072'],
+};
+const CRACK = [[2, 2], [3, 3], [3, 4], [4, 5]];
+
+/** Losas biseladas en aparejo trabado: bisel claro arriba-izquierda, sombra abajo-derecha, juntas y grietas. */
 function stone(P, ox, oy, x, y, cold) {
-  const base = cold ? '#5d6274' : '#5b5d6b', dark = cold ? '#3f4354' : '#41434f', light = cold ? '#767c90' : '#70737f';
-  P.r(ox, oy, T, T, dark);
-  for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
-    const h = hash(x * 2 + i, y * 2 + j, 3);
-    const col = h < 0.3 ? light : h > 0.8 ? '#52545f' : base;
-    P.r(ox + i * 8, oy + j * 8, 7, 7, col);
-    P.r(ox + i * 8, oy + j * 8, 7, 1, light);
-    if (h > 0.6) { P.p(ox + i * 8 + 2, oy + j * 8 + 3, dark); P.p(ox + i * 8 + 3, oy + j * 8 + 4, dark); }
+  const bases = FLAG_BASES[cold ? 'cold' : 'warm'];
+  const mortar = cold ? '#262a3a' : '#2a2834';
+  for (let j = 0; j < T; j++) for (let i = 0; i < T; i++) {
+    const wx = ox + i, wy = oy + j;
+    const row = wy >> 3, sx = wx + (row & 1 ? 4 : 0);
+    const col = sx >> 3, lx = sx & 7, ly = wy & 7;
+    const hs = hash(col, row, 3);
+    const base = bases[Math.floor(hs * bases.length)];
+    let c;
+    if (lx === 7 || ly === 7) c = mortar;
+    else if ((lx === 0 || lx === 6) && (ly === 0 || ly === 6)) c = lx + ly === 0 ? tone(base, 0) : mix(tone(base, -2), mortar, 0.5);
+    else {
+      let k = 0;
+      if (ly === 0 || lx === 0) k = 1;
+      else if (ly === 6 || lx === 6) k = -1;
+      else if (lx === 5 && ly === 5) k = -1;
+      else {
+        const n = hash(wx, wy, 7);
+        if (n < 0.05) k = -1; else if (n > 0.97) k = 1;
+      }
+      if (hs > 0.9 && CRACK.some(([cx, cy]) => cx === lx && cy === ly)) k = -2;
+      c = tone(base, k);
+    }
+    P.p(wx, wy, c);
   }
 }
 
@@ -244,15 +275,23 @@ function wall(P, ox, oy, x, y, n, style) {
     return;
   }
   if (style === 'stone') {
-    P.r(ox, oy, T, T, '#4d4f5e');
-    for (let j = 0; j < T; j += 4) {
-      const off = ((y * 4 + j) / 4) % 2 ? 4 : 0;
-      P.r(ox, oy + j + 3, T, 1, '#33343f');
-      for (let i = off; i < T + 8; i += 8) P.r(ox + i, oy + j, 1, 3, '#33343f');
-      for (let i = 0; i < T; i++) if (hash(ox + i, oy + j, 33) < 0.08) P.p(ox + i, oy + j + 1, '#62657a');
+    // sillares en aparejo trabado con bisel; más oscuros hacia el zócalo
+    const bases = ['#4d4f5e', '#535465', '#484a5a'];
+    for (let j = 0; j < T; j++) for (let i = 0; i < T; i++) {
+      const wx = ox + i, wy = oy + j;
+      const row = wy >> 2, sx = wx + (row & 1 ? 4 : 0);
+      const lx = sx & 7, ly = wy & 3;
+      const base = bases[Math.floor(hash(sx >> 3, row, 33) * bases.length)];
+      const depth = j >= 12 ? -1 : 0;
+      let c;
+      if (ly === 3 || lx === 7) c = '#2c2c38';
+      else if (ly === 0) c = tone(base, 1 + depth);
+      else if (lx === 6 || ly === 2 && ((wx + wy) & 1)) c = tone(base, -1 + depth);
+      else c = tone(base, depth + (hash(wx, wy, 34) < 0.06 ? 1 : 0));
+      P.p(wx, wy, c);
     }
-    P.r(ox, oy, T, 1, '#6a6d82');
-    P.r(ox, oy + T - 2, T, 2, '#26262f');
+    P.r(ox, oy, T, 1, '#767a90');
+    P.r(ox, oy + T - 2, T, 1, '#2a2834'); P.r(ox, oy + T - 1, T, 1, '#1c1a24');
   } else {
     P.r(ox, oy, T, T, '#a07850');
     for (let i = 0; i < T; i += 4) { P.r(ox + i, oy, 1, T, '#7a5636'); P.r(ox + i + 1, oy, 1, T, '#b08860'); }
@@ -276,8 +315,37 @@ const cache = new Map();
 const OUT = '#120c16';
 function cached(key, fn) { if (!cache.has(key)) cache.set(key, fn()); return cache.get(key); }
 
+/**
+ * Acabado 16 bits de los objetos: luz de borde arriba-izquierda, sombra abajo-derecha,
+ * oclusión bajo los salientes y contorno selectivo (sel-out) en lugar de la línea negra plana.
+ */
+function finish(src) {
+  const w = src.width, h = src.height, g = ctx2d(src);
+  const img = g.getImageData(0, 0, w, h), d = img.data;
+  const A = (x, y) => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3] > 100;
+  const lum = (i) => d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11;
+  const out = new Uint8ClampedArray(d);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (!A(x, y)) continue;
+    const i = (y * w + x) * 4;
+    if (d[i + 3] < 250) continue; // capas translúcidas (sombras, cristales) tal cual
+    const lit = !A(x - 1, y) || !A(x, y - 1);
+    const dark = !A(x + 1, y) || !A(x, y + 1);
+    let k = 0;
+    if (lit && !dark) k = 1;
+    else if (dark && !lit) k = -1;
+    else if (!lit && !dark && lum(i - w * 4) - lum(i) > 36 && lum(i) < 200) k = -1;
+    if (!k) continue;
+    const [r, gg, b] = hex(tone(toHex(d[i], d[i + 1], d[i + 2]), k, 0.45));
+    out[i] = r; out[i + 1] = gg; out[i + 2] = b;
+  }
+  img.data.set(out);
+  g.putImageData(img, 0, 0);
+  return selout(src, { dark: OUT });
+}
+
 function treeRound(pal, seed) {
-  return outline(paint(32, 42, (P) => {
+  return finish(paint(32, 42, (P) => {
     P.r(13, 26, 6, 13, pal.t1); P.r(13, 26, 2, 13, pal.t2); P.r(17, 27, 1, 11, pal.t3);
     P.r(11, 37, 3, 2, pal.t1); P.r(18, 37, 3, 2, pal.t1);
     P.circ(16, 16, 13, pal.c1);
@@ -295,11 +363,11 @@ function treeRound(pal, seed) {
       else if (h > 0.965 && y < 18) P.p(x, y, pal.c4);
     }
     for (let x = 6; x < 27; x += 3) if (hash(x, seed, 2) < 0.6) P.p(x, 28 - Math.floor(hash(x, seed, 3) * 2), pal.c1);
-  }), OUT);
+  }));
 }
 
 function treePine(pal, seed) {
-  return outline(paint(28, 46, (P) => {
+  return finish(paint(28, 46, (P) => {
     P.r(12, 34, 4, 9, pal.t1); P.r(12, 34, 1, 9, pal.t2);
     const tiers = [[4, 7], [10, 9], [17, 11], [24, 13]];
     tiers.forEach(([top, half], ti) => {
@@ -314,35 +382,35 @@ function treePine(pal, seed) {
       P.p(13, top + 2, pal.p4); P.p(12, top + 4, pal.p4);
     });
     P.p(14, 2, pal.p2); P.p(14, 3, pal.p3);
-  }), OUT);
+  }));
 }
 
 function bush(pal, seed) {
-  return outline(paint(16, 14, (P) => {
+  return finish(paint(16, 14, (P) => {
     P.ell(8, 8, 7, 5, pal.c1);
     P.ell(7, 7, 5, 4, pal.c2);
     P.circ(5, 6, 2, pal.c3); P.circ(10, 5, 2, pal.c3);
     P.p(4, 5, pal.c4); P.p(9, 4, pal.c4);
     if (hash(seed, 1, 1) < 0.5) { P.p(11, 8, '#d94a5a'); P.p(5, 9, '#d94a5a'); P.p(8, 10, '#d94a5a'); }
-  }), OUT);
+  }));
 }
 
 function rock() {
-  return outline(paint(16, 13, (P) => {
+  return finish(paint(16, 13, (P) => {
     P.ell(8, 8, 7, 4, '#5d5f6b');
     P.ell(7, 7, 6, 3, '#7a7d8a');
     P.ell(6, 6, 3, 2, '#9a9daa');
     P.p(10, 8, '#4a4c56'); P.p(11, 9, '#4a4c56'); P.p(9, 9, '#4a4c56');
     P.r(2, 11, 12, 1, '#3c6e3e');
-  }), OUT);
+  }));
 }
 
 function stump(pal) {
-  return outline(paint(16, 14, (P) => {
+  return finish(paint(16, 14, (P) => {
     P.r(3, 5, 10, 7, pal.t1); P.r(3, 5, 3, 7, pal.t2);
     P.ell(8, 5, 5, 2, pal.t3); P.ell(8, 5, 3, 1, '#b08a5a'); P.p(8, 5, pal.t2);
     P.r(1, 11, 3, 2, pal.t1); P.r(12, 11, 3, 2, pal.t1);
-  }), OUT);
+  }));
 }
 
 function fence(mask) {
@@ -359,7 +427,7 @@ function fence(mask) {
 }
 
 function lampPost() {
-  return outline(paint(14, 40, (P) => {
+  return finish(paint(14, 40, (P) => {
     P.r(6, 10, 2, 27, '#2a2a36'); P.r(6, 10, 1, 27, '#44445a');
     P.r(4, 35, 6, 3, '#2a2a36'); P.r(3, 37, 8, 2, '#1e1e28');
     P.r(2, 1, 10, 2, '#2a2a36'); P.r(4, 0, 6, 1, '#2a2a36');
@@ -367,16 +435,16 @@ function lampPost() {
     P.r(4, 4, 6, 5, '#ffd56b'); P.r(5, 4, 2, 5, '#fff2b0');
     P.r(6, 9, 2, 1, '#2a2a36');
     P.r(3, 10, 8, 1, '#2a2a36');
-  }), OUT);
+  }));
 }
 
 function pillar() {
-  return outline(paint(16, 34, (P) => {
+  return finish(paint(16, 34, (P) => {
     P.r(2, 0, 12, 4, '#6a6d80'); P.r(2, 0, 12, 1, '#8a8da0');
     P.r(3, 4, 10, 26, '#585a6a'); P.r(4, 4, 3, 26, '#70738a'); P.r(11, 4, 2, 26, '#44465a');
     for (let y = 8; y < 30; y += 6) P.r(3, y, 10, 1, '#44465a');
     P.r(2, 29, 12, 4, '#6a6d80'); P.r(1, 32, 14, 2, '#44465a');
-  }), OUT);
+  }));
 }
 
 function balustrade(mask) {
@@ -396,7 +464,7 @@ function balustrade(mask) {
 function house(w, h, door, roof, walls) {
   const W = w * T + 8, H = h * T + 18;
   const lights = [];
-  const img = outline(paint(W, H, (P) => {
+  const img = finish(paint(W, H, (P) => {
     const wallTop = H - 30;
     const r1 = roof[0], r2 = roof[1], r3 = roof[2];
     // paredes
@@ -442,12 +510,12 @@ function house(w, h, door, roof, walls) {
     // chimenea
     const cx = W - 22;
     P.r(cx, -1 + 2, 7, 12, '#7a6a66'); P.r(cx, 2, 7, 2, '#5a4c4a'); P.r(cx + 1, 4, 2, 7, '#948480');
-  }), OUT);
+  }));
   return { img, lights };
 }
 
 function well() {
-  return outline(paint(32, 40, (P) => {
+  return finish(paint(32, 40, (P) => {
     // postes y tejadillo
     P.r(4, 6, 2, 22, '#5d3e26'); P.r(26, 6, 2, 22, '#5d3e26');
     for (let y = 0; y < 8; y++) { const ins = 8 - y; P.r(ins, y, 32 - ins * 2, 1, y % 3 === 2 ? '#6b2f2a' : '#8f3d34'); }
@@ -461,19 +529,19 @@ function well() {
     P.ell(16, 28, 8, 2, '#24405e');
     for (let x = 4; x < 29; x += 5) { P.r(x, 31, 1, 4, '#4c4a54'); }
     P.r(3, 30, 27, 1, '#8e8b93');
-  }), OUT);
+  }));
 }
 
 function sign() {
-  return outline(paint(16, 18, (P) => {
+  return finish(paint(16, 18, (P) => {
     P.r(7, 9, 2, 9, '#5d3e26');
     P.r(1, 2, 14, 8, '#a07850'); P.r(1, 2, 14, 1, '#c4a274'); P.r(1, 9, 14, 1, '#6b4a30');
     P.r(3, 4, 8, 1, '#5d3e26'); P.r(3, 6, 10, 1, '#5d3e26');
-  }), OUT);
+  }));
 }
 
 function chest(open) {
-  return outline(paint(16, 15, (P) => {
+  return finish(paint(16, 15, (P) => {
     const w1 = '#9a5a2e', w2 = '#6b3a1e', m = '#d9b36a';
     P.r(1, 6, 14, 8, w1); P.r(1, 12, 14, 2, w2);
     P.r(1, 6, 1, 8, m); P.r(14, 6, 1, 8, m);
@@ -484,11 +552,11 @@ function chest(open) {
       P.r(1, 2, 1, 5, m); P.r(14, 2, 1, 5, m);
       P.r(7, 5, 2, 3, m); P.p(7, 6, '#3a2010');
     }
-  }), OUT);
+  }));
 }
 
 function saveLantern(f) {
-  return outline(paint(14, 30, (P) => {
+  return finish(paint(14, 30, (P) => {
     P.r(6, 12, 2, 16, '#3a3a48'); P.r(3, 27, 8, 2, '#2a2a36');
     P.r(3, 3, 8, 1, '#2a2a36'); P.r(2, 4, 10, 1, '#4a4a5c');
     P.r(3, 5, 1, 7, '#2a2a36'); P.r(10, 5, 1, 7, '#2a2a36'); P.r(3, 11, 8, 1, '#2a2a36');
@@ -497,11 +565,11 @@ function saveLantern(f) {
     P.r(6, 6 + Math.max(0, fl), 2, 4 - Math.max(0, fl), '#ffffff');
     P.p(6 + (fl > 0 ? 1 : 0), 5, '#e8f7ff');
     P.r(6, 0, 2, 3, '#4a4a5c');
-  }), OUT);
+  }));
 }
 
 function brazier(lit, f) {
-  return outline(paint(16, 24, (P) => {
+  return finish(paint(16, 24, (P) => {
     P.r(3, 17, 2, 6, '#2a2a36'); P.r(11, 17, 2, 6, '#2a2a36'); P.r(7, 17, 2, 5, '#3a3a48');
     P.ell(8, 14, 7, 3, '#3a3a48'); P.r(1, 12, 14, 3, '#4a4a5c'); P.r(1, 12, 14, 1, '#6a6a80');
     if (lit) {
@@ -514,15 +582,15 @@ function brazier(lit, f) {
     } else {
       P.r(3, 11, 10, 2, '#2a1e1e'); P.p(5, 11, '#5a3a2a'); P.p(9, 11, '#5a3a2a');
     }
-  }), OUT);
+  }));
 }
 
 function gate() {
-  return outline(paint(48, 36, (P) => {
+  return finish(paint(48, 36, (P) => {
     P.r(0, 0, 48, 4, '#3a3c4a'); P.r(0, 0, 48, 1, '#5a5c6e');
     for (let x = 3; x < 46; x += 6) { P.r(x, 4, 2, 30, '#5d6072'); P.r(x, 4, 1, 30, '#8a8ea0'); P.r(x, 33, 2, 3, '#3a3c4a'); }
     P.r(0, 14, 48, 2, '#4a4c5c'); P.r(0, 26, 48, 2, '#4a4c5c');
-  }), OUT);
+  }));
 }
 
 function stairs(up) {
@@ -538,18 +606,18 @@ function stairs(up) {
 }
 
 function bed() {
-  return outline(paint(16, 30, (P) => {
+  return finish(paint(16, 30, (P) => {
     P.r(1, 0, 14, 6, '#6b4628'); P.r(1, 0, 14, 1, '#8a5c38');
     P.r(1, 6, 14, 22, '#8a5c38');
     P.r(2, 7, 12, 6, '#f0ece2'); P.r(3, 8, 10, 3, '#ffffff');
     P.r(2, 13, 12, 14, '#3f6aa8'); P.r(2, 13, 12, 2, '#5f8ac8');
     for (let y = 17; y < 27; y += 4) P.r(2, y, 12, 1, '#2f5288');
     P.r(1, 27, 14, 3, '#5d3c24');
-  }), OUT);
+  }));
 }
 
 function table(w = 2) {
-  return outline(paint(w * 16, 22, (P) => {
+  return finish(paint(w * 16, 22, (P) => {
     const W = w * 16;
     P.r(2, 14, 2, 8, '#5d3c24'); P.r(W - 4, 14, 2, 8, '#5d3c24');
     P.r(0, 4, W, 11, '#9a6a42'); P.r(0, 4, W, 2, '#b8885a'); P.r(0, 14, W, 2, '#6b4628');
@@ -557,18 +625,18 @@ function table(w = 2) {
     // objetos sobre la mesa
     P.r(5, 1, 4, 5, '#d9d2c2'); P.r(5, 1, 4, 1, '#f2ece0');
     P.r(W - 10, 3, 6, 3, '#a8414b'); P.r(W - 9, 1, 2, 2, '#ffd56b');
-  }), OUT);
+  }));
 }
 
 function chair() {
-  return outline(paint(12, 16, (P) => {
+  return finish(paint(12, 16, (P) => {
     P.r(1, 0, 10, 8, '#7f5433'); P.r(2, 1, 8, 6, '#94643e');
     P.r(1, 8, 10, 3, '#9a6a42'); P.r(1, 11, 2, 5, '#5d3c24'); P.r(9, 11, 2, 5, '#5d3c24');
-  }), OUT);
+  }));
 }
 
 function shelf() {
-  return outline(paint(32, 34, (P) => {
+  return finish(paint(32, 34, (P) => {
     P.r(0, 0, 32, 34, '#6b4628'); P.r(2, 2, 28, 30, '#3a2418');
     const cols = ['#a8414b', '#3f6aa8', '#4f8a3e', '#d9a441', '#7a52b0', '#c4a274'];
     for (let row = 0; row < 3; row++) {
@@ -582,11 +650,11 @@ function shelf() {
       }
       P.r(2, y + 9, 28, 1, '#8a5c38');
     }
-  }), OUT);
+  }));
 }
 
 function fireplace(f) {
-  return outline(paint(32, 34, (P) => {
+  return finish(paint(32, 34, (P) => {
     P.r(0, 2, 32, 32, '#6d6a72'); P.r(0, 0, 32, 4, '#8e8b93');
     for (let y = 6; y < 34; y += 5) for (let x = (y % 10 ? 0 : 4); x < 32; x += 8) P.r(x, y, 1, 4, '#4c4a54');
     for (let y = 5; y < 34; y += 5) P.r(0, y, 32, 1, '#4c4a54');
@@ -595,24 +663,24 @@ function fireplace(f) {
     const h = [0, 1, 2, 1][f];
     P.r(9, 20 + h, 14, 8 - h, '#ff7a2a'); P.r(11, 17 + h, 10, 9, '#ffb347');
     P.r(13, 15 + (h % 2), 6, 8, '#ffd56b'); P.r(15, 19 + h, 2, 6, '#fff2b0');
-  }), OUT);
+  }));
 }
 
 function barrel() {
-  return outline(paint(14, 18, (P) => {
+  return finish(paint(14, 18, (P) => {
     P.ell(7, 9, 6, 8, '#8a5c38'); P.r(1, 3, 12, 12, '#8a5c38');
     P.r(3, 2, 2, 14, '#a8744a');
     P.r(1, 4, 12, 1, '#4a4c56'); P.r(1, 13, 12, 1, '#4a4c56');
     P.ell(7, 2, 5, 1, '#6b4628');
-  }), OUT);
+  }));
 }
 
 function crate() {
-  return outline(paint(16, 16, (P) => {
+  return finish(paint(16, 16, (P) => {
     P.r(1, 2, 14, 13, '#9a6a42'); P.r(1, 2, 14, 2, '#b8885a');
     P.r(1, 2, 2, 13, '#6b4628'); P.r(13, 2, 2, 13, '#6b4628'); P.r(1, 13, 14, 2, '#6b4628');
     P.line(3, 4, 12, 13, '#6b4628');
-  }), OUT);
+  }));
 }
 
 function counter(mask) {
@@ -627,14 +695,14 @@ function counter(mask) {
 }
 
 function plant() {
-  return outline(paint(14, 20, (P) => {
+  return finish(paint(14, 20, (P) => {
     P.r(3, 12, 8, 7, '#a8574a'); P.r(3, 12, 8, 2, '#c47060'); P.r(4, 18, 6, 1, '#7a3a30');
     P.circ(7, 7, 5, '#3c8042'); P.circ(5, 5, 3, '#579c4e'); P.circ(9, 4, 2, '#7cba60'); P.p(7, 1, '#7cba60');
-  }), OUT);
+  }));
 }
 
 function scarecrow() {
-  return outline(paint(22, 34, (P) => {
+  return finish(paint(22, 34, (P) => {
     P.r(10, 12, 2, 22, '#6b4628');
     P.r(2, 14, 18, 2, '#6b4628');
     P.r(6, 12, 10, 10, '#8a6d3b'); P.r(6, 12, 10, 2, '#a8894f'); P.r(7, 22, 8, 3, '#8a6d3b');
@@ -642,49 +710,63 @@ function scarecrow() {
     P.circ(11, 7, 4, '#e8d9b0'); P.r(9, 6, 1, 1, '#3a2a20'); P.r(13, 6, 1, 1, '#3a2a20'); P.r(9, 9, 5, 1, '#3a2a20');
     P.r(5, 3, 12, 2, '#5d4a2a'); P.r(7, 0, 8, 3, '#5d4a2a');
     P.p(12, 1, '#b33a3a');
-  }), OUT);
+  }));
 }
 
 function lighthouse() {
   const lights = [];
-  const img = outline(paint(64, 168, (P) => {
-    // torre troncocónica con franjas
+  const img = finish(paint(64, 168, (P) => {
+    // torre troncocónica con franjas y sombreado cilíndrico (luz desde la izquierda)
+    const BAY = [0, 2, 3, 1];
     for (let y = 40; y < 156; y++) {
       const t = (y - 40) / 116;
       const half = Math.round(17 + t * 9);
       const band = Math.floor((y - 40) / 18) % 2;
-      const base = band ? '#b8423a' : '#e8e2d6';
-      const dark = band ? '#7d2a26' : '#a8a296';
-      const light = band ? '#d8645a' : '#ffffff';
-      P.r(32 - half, y, half * 2, 1, base);
-      P.r(32 - half, y, 4, 1, light);
-      P.r(32 + half - 8, y, 8, 1, dark);
+      const by = (y - 40) % 18;
+      const base = band ? '#b8423a' : '#e2dccf';
+      for (let x = 32 - half; x < 32 + half; x++) {
+        const nx = (x + 0.5 - 32) / half;            // -1 (izq.) … 1 (der.)
+        let v = 1.35 - (nx + 1) * 1.25 + (BAY[(x & 1) + 2 * (y & 1)] - 1.5) * 0.18;
+        if (by === 0) v += 0.6;                       // arista superior de cada franja
+        if (by === 17) v -= 0.8;                      // junta bajo la franja
+        P.p(x, y, tone(base, Math.max(-3, Math.min(2, Math.round(v))), 0.5));
+      }
     }
-    // basamento de piedra
-    P.r(2, 150, 60, 18, '#6d6a72'); P.r(2, 150, 60, 2, '#8e8b93');
-    for (let x = 4; x < 62; x += 8) P.r(x, 152, 1, 16, '#4c4a54');
-    P.r(2, 158, 60, 1, '#4c4a54');
+    // basamento de sillares
+    for (let y = 150; y < 168; y++) for (let x = 2; x < 62; x++) {
+      const row = (y - 150) >> 2, lx = (x + (row & 1 ? 4 : 0)) & 7, ly = (y - 150) & 3;
+      const b = hash((x + (row & 1 ? 4 : 0)) >> 3, row, 61) < 0.5 ? '#6d6a72' : '#66636e';
+      const shadeX = x > 50 ? -1 : 0;
+      P.p(x, y, ly === 3 || lx === 7 ? '#3a3842' : tone(b, (ly === 0 ? 1 : 0) + shadeX));
+    }
     // puerta
     P.r(25, 140, 14, 28, '#3a2418'); P.r(26, 141, 12, 27, '#0e0a10'); P.r(25, 138, 14, 3, '#4c4a54');
     // ventanitas
     for (const y of [70, 104]) { P.r(29, y, 6, 9, '#2a2a36'); P.r(30, y + 1, 4, 7, '#141420'); }
     // galería
-    P.r(8, 34, 48, 6, '#3a3a48'); P.r(8, 34, 48, 1, '#5a5a6e');
-    for (let x = 9; x < 56; x += 4) P.r(x, 28, 1, 6, '#3a3a48');
-    P.r(8, 27, 48, 1, '#3a3a48');
-    // linterna (apagada) y cúpula
+    P.r(8, 34, 48, 6, '#3a3a48'); P.r(8, 34, 48, 1, '#5a5a6e'); P.r(8, 39, 48, 1, '#24242e');
+    P.r(8, 40, 48, 2, 'rgba(10,6,20,0.45)');
+    for (let x = 9; x < 56; x += 4) { P.r(x, 28, 1, 6, '#3a3a48'); P.p(x, 28, '#5a5a6e'); }
+    P.r(8, 27, 48, 1, '#4a4a5c');
+    // linterna (apagada) con reflejos en el cristal, y cúpula sombreada
     P.r(18, 12, 28, 16, '#1e2030'); for (let x = 18; x < 46; x += 7) P.r(x, 12, 1, 16, '#3a3a48');
-    P.r(22, 14, 4, 12, '#2c3048');
-    P.r(16, 8, 32, 4, '#3a3a48');
-    for (let y = 0; y < 8; y++) { const w = 4 + y * 2; P.r(32 - w, y, w * 2, 1, '#2a2a36'); }
+    P.r(21, 14, 2, 12, '#34395a'); P.r(23, 14, 1, 6, '#4a5280'); P.r(40, 15, 1, 8, '#2a2e48');
+    P.r(16, 8, 32, 4, '#3a3a48'); P.r(16, 8, 32, 1, '#565670'); P.r(16, 11, 32, 1, '#24242e');
+    for (let y = 0; y < 8; y++) {
+      const w = 4 + y * 2;
+      for (let x = 32 - w; x < 32 + w; x++) {
+        const nx = (x + 0.5 - 32) / w;
+        P.p(x, y, tone('#2e2e3c', Math.round(1 - (nx + 1) * 1.1 + ((x + y) & 1) * 0.3), 0.5));
+      }
+    }
     P.r(31, 0, 2, 2, '#e2b04a');
-  }), OUT);
+  }));
   lights.push([32, 20]);
   return { img, lights };
 }
 
 function greatLamp(lit, f) {
-  return outline(paint(48, 52, (P) => {
+  return finish(paint(48, 52, (P) => {
     // pedestal
     P.r(8, 40, 32, 12, '#6a6d80'); P.r(8, 40, 32, 2, '#8a8da0'); P.r(4, 48, 40, 4, '#44465a');
     // armazón de latón
@@ -699,28 +781,28 @@ function greatLamp(lit, f) {
       P.r(20, 30, 8, 6, '#2a2030'); P.p(22, 31, '#4a3040'); P.p(25, 32, '#4a3040');
       P.r(14, 12, 3, 10, '#2c3048');
     }
-  }), OUT);
+  }));
 }
 
 function herbs() {
-  return outline(paint(16, 14, (P) => {
+  return finish(paint(16, 14, (P) => {
     P.r(0, 8, 16, 6, '#6b4628'); P.r(0, 8, 16, 1, '#8a5c38');
     for (let i = 1; i < 16; i += 3) { P.r(i, 3 + (i % 2), 2, 6, '#4f8a3e'); P.p(i, 2 + (i % 2), '#8cc264'); if (i % 2) P.p(i + 1, 3, '#d9d2ff'); }
-  }), OUT);
+  }));
 }
 
 function cauldron(f) {
-  return outline(paint(18, 18, (P) => {
+  return finish(paint(18, 18, (P) => {
     P.ell(9, 11, 8, 6, '#2a2a36'); P.ell(9, 7, 7, 2, '#3a3a48'); P.ell(9, 7, 5, 1, '#6aa64e');
     P.p(6 + (f % 3), 5, '#8cc264'); P.p(11 - (f % 2), 4, '#8cc264');
     P.r(2, 16, 3, 2, '#2a2a36'); P.r(13, 16, 3, 2, '#2a2a36');
-  }), OUT);
+  }));
 }
 
 function hat() {
-  return outline(paint(16, 10, (P) => {
+  return finish(paint(16, 10, (P) => {
     P.r(1, 6, 14, 3, '#223656'); P.r(4, 2, 8, 5, '#34507a'); P.r(4, 2, 8, 1, '#4a6a9a'); P.r(4, 5, 8, 1, '#d8c9a0');
-  }), OUT);
+  }));
 }
 
 function sparkle(f) {
