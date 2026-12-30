@@ -58,10 +58,16 @@ class InputManager {
   _attachTouch() {
     const root = document.getElementById('touch');
     if (!root) return;
-    const enable = () => { document.body.classList.add('touch'); this.device = 'touch'; };
+    const enable = () => {
+      if (document.body.classList.contains('touch')) return;
+      document.body.classList.add('touch');
+      this.device = 'touch';
+      dispatchEvent(new Event('resize'));
+    };
     addEventListener('touchstart', enable, { passive: true, once: true });
     if (matchMedia('(pointer: coarse)').matches) enable();
-    const active = new Map(); // pointerId -> action
+    const buzz = (ms) => { try { navigator.vibrate?.(ms); } catch { /* sin vibración */ } };
+    const active = new Map(); // pointerId -> { btn } o { pad, dir }
     const set = (a, on, btn) => {
       if (on && !this.touch[a]) this.latch[a] = true;
       this.touch[a] = on;
@@ -69,36 +75,63 @@ class InputManager {
     };
     const btnAt = (x, y) => {
       const el = document.elementFromPoint(x, y);
-      return el && el.dataset && el.dataset.a ? el : null;
+      return el && el.dataset && el.dataset.a && !el.closest('.pad') ? el : null;
+    };
+    // Cruceta: la dirección sale del ángulo respecto al centro, con zona muerta,
+    // y el dedo la conserva aunque salga del círculo.
+    const padDir = (pad, x, y) => {
+      const r = pad.getBoundingClientRect();
+      const dx = x - (r.left + r.width / 2), dy = y - (r.top + r.height / 2);
+      if (Math.hypot(dx, dy) < r.width * 0.12) return null;
+      return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+    };
+    const steer = (entry, x, y) => {
+      const dir = padDir(entry.pad, x, y);
+      if (dir === entry.dir) return;
+      if (entry.dir) set(entry.dir, false, entry.pad.querySelector('.' + entry.dir));
+      entry.dir = dir;
+      if (dir) { set(dir, true, entry.pad.querySelector('.' + dir)); buzz(6); }
     };
     root.addEventListener('pointerdown', (e) => {
-      const b = btnAt(e.clientX, e.clientY);
-      if (!b) return;
+      const pad = e.target.closest?.('.pad');
+      const b = pad ? null : btnAt(e.clientX, e.clientY);
+      if (!pad && !b) return;
       e.preventDefault();
       this._gesture();
       this.device = 'touch';
-      active.set(e.pointerId, b);
-      set(b.dataset.a, true, b);
+      if (pad) {
+        try { pad.setPointerCapture(e.pointerId); } catch { /* puntero sin captura: se sigue por el contenedor */ }
+        const entry = { pad, dir: null };
+        active.set(e.pointerId, entry);
+        steer(entry, e.clientX, e.clientY);
+      } else {
+        active.set(e.pointerId, { btn: b });
+        set(b.dataset.a, true, b);
+        buzz(10);
+      }
     });
-    // El pulgar puede deslizarse por la cruceta sin levantarse.
     root.addEventListener('pointermove', (e) => {
-      const prev = active.get(e.pointerId);
-      if (!prev) return;
-      const b = btnAt(e.clientX, e.clientY);
+      const entry = active.get(e.pointerId);
+      if (!entry) return;
+      if (entry.pad) { steer(entry, e.clientX, e.clientY); return; }
+      // el pulgar puede pasar de A a B sin levantarse
+      const b = btnAt(e.clientX, e.clientY), prev = entry.btn;
       if (b && b !== prev && prev.parentElement === b.parentElement) {
         set(prev.dataset.a, false, prev);
-        active.set(e.pointerId, b);
+        entry.btn = b;
         set(b.dataset.a, true, b);
       }
     });
     const up = (e) => {
-      const b = active.get(e.pointerId);
-      if (!b) return;
+      const entry = active.get(e.pointerId);
+      if (!entry) return;
       active.delete(e.pointerId);
-      set(b.dataset.a, false, b);
+      if (entry.pad) { if (entry.dir) set(entry.dir, false, entry.pad.querySelector('.' + entry.dir)); }
+      else set(entry.btn.dataset.a, false, entry.btn);
     };
     root.addEventListener('pointerup', up);
     root.addEventListener('pointercancel', up);
+    root.addEventListener('lostpointercapture', up);
     root.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 

@@ -17,7 +17,20 @@ Hecho en JavaScript puro (módulos ES), sin dependencias ni paso de compilación
 | Pantalla completa | F (o doble clic) | |
 | Silenciar | M | |
 
-En móvil aparecen controles táctiles.
+En móvil aparecen controles táctiles. En vertical el juego se coloca arriba y los controles abajo;
+en horizontal se ve más grande y los controles quedan encima, más discretos. La cruceta sigue al dedo
+aunque se salga de ella.
+
+## Instalar como aplicación
+
+El juego es una PWA: se puede instalar y jugar sin conexión.
+
+- **Android / Chrome:** menú ⋮ → *Instalar aplicación* (o *Añadir a pantalla de inicio*).
+- **iPhone / Safari:** botón Compartir → *Añadir a pantalla de inicio*.
+- **Escritorio (Chrome, Edge):** icono de instalar en la barra de direcciones.
+
+Tras instalarlo se abre a pantalla completa. Cada versión nueva se descarga en segundo plano
+y se aplica en la siguiente visita.
 
 ## Contenido del capítulo
 
@@ -32,3 +45,6 @@ En móvil aparecen controles táctiles.
 python3 -m http.server 8000
 # abre http://localhost:8000
 ```
+
+En `localhost` el service worker no se registra, para que los cambios se vean al recargar.
+Para probar la instalación o el modo sin conexión en local, abre `http://localhost:8000/?sw`.

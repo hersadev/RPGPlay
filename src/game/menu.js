@@ -24,7 +24,7 @@ export class ConfigPanel {
       { label: 'Velocidad de combate', get: () => Settings.data.battleSpeed, set: (v) => (Settings.data.battleSpeed = v), min: 1, max: 5, bar: true, help: 'Lo rápido que se llenan las barras de tiempo.' },
       { label: 'Velocidad del texto', get: () => Settings.data.textSpeed, set: (v) => (Settings.data.textSpeed = v), min: 0, max: 3, names: TEXT_SPEEDS },
       { label: 'Correr siempre', get: () => (Settings.data.alwaysRun ? 1 : 0), set: (v) => (Settings.data.alwaysRun = !!v), min: 0, max: 1, names: ['No', 'Sí'], help: 'Si está activo, mantener el botón de correr hace caminar.' },
-      { label: 'Escalado', get: () => (Settings.data.pixelPerfect ? 0 : 1), set: (v) => (Settings.data.pixelPerfect = !v), min: 0, max: 1, names: ['Píxel exacto', 'Ajustar'], help: 'Píxel exacto usa múltiplos enteros: nitidez perfecta. Ajustar llena la pantalla.' },
+      { label: 'Escalado', get: () => (Settings.data.pixelPerfect ? 0 : 1), set: (v) => (Settings.data.pixelPerfect = !v), min: 0, max: 1, names: ['Píxel exacto', 'Ajustar'], help: 'Píxel exacto: múltiplos enteros si caben bien, máxima nitidez. Ajustar llena la pantalla.' },
       { label: 'Temblor de pantalla', get: () => (Settings.data.shake ? 1 : 0), set: (v) => (Settings.data.shake = !!v), min: 0, max: 1, names: ['No', 'Sí'] },
       { label: 'Color de ventanas', get: () => Settings.data.windowColor, set: (v) => (Settings.data.windowColor = v), min: 0, max: THEMES.length - 1, names: THEMES.map((t) => t.name) },
     ];

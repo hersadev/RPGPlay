@@ -1,20 +1,49 @@
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;background:#07070f;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#07070f;overflow:hidden;overscroll-behavior:none;touch-action:none;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #stage{position:fixed;inset:0;display:grid;place-items:center;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #game{display:block;image-rendering:pixelated;image-rendering:crisp-edges;background:#000;outline:none;
   box-shadow:0 0 0 1px #15152a,0 20px 80px #000}
 
+/* Móvil en vertical: el juego arriba y los controles en la mitad de abajo */
+body.touch.portrait #stage{place-items:start center;padding-top:calc(env(safe-area-inset-top) + 12px)}
+body.touch.portrait #game{box-shadow:0 0 0 1px #15152a,0 12px 40px #000}
+
 /* Controles táctiles: sólo aparecen en pantallas táctiles */
-#touch{display:none;position:fixed;inset:0;pointer-events:none;z-index:2}
+#touch{display:none;position:fixed;inset:0;pointer-events:none;z-index:2;
+  --pad:clamp(120px,32vmin,168px);--btn:clamp(52px,15vmin,72px);--edge:clamp(10px,3.5vmin,24px)}
 body.touch #touch{display:block}
-#touch button{pointer-events:auto;position:absolute;border:0;color:#fff8;font:700 14px/1 system-ui,sans-serif;
-  background:#ffffff18;border:2px solid #ffffff30;backdrop-filter:blur(2px);touch-action:none}
-#touch button.on{background:#ffffff40}
-.pad{position:absolute;left:calc(18px + env(safe-area-inset-left));bottom:calc(18px + env(safe-area-inset-bottom));width:150px;height:150px}
-.pad button{width:52px;height:52px;border-radius:10px}
-.pad .up{left:49px;top:0}.pad .down{left:49px;bottom:0}.pad .left{left:0;top:49px}.pad .right{right:0;top:49px}
-.btns{position:absolute;right:calc(18px + env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));width:150px;height:110px}
-.btns button{width:64px;height:64px;border-radius:50%}
+body.touch.portrait #touch{--pad:clamp(140px,42vw,196px);--btn:clamp(62px,19vw,86px);--edge:clamp(14px,5vw,28px)}
+#touch button{pointer-events:auto;position:absolute;color:#fffb;font:700 15px/1 system-ui,sans-serif;
+  background:#ffffff16;border:2px solid #ffffff2e;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);
+  touch-action:none;transition:background .06s,transform .06s}
+#touch button.on{background:#ffffff44;border-color:#ffffff70;transform:scale(.94)}
+
+/* Cruceta: toda el área es táctil y la dirección sale del ángulo del dedo */
+.pad{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;
+  left:calc(var(--edge) + env(safe-area-inset-left));bottom:calc(var(--edge) + env(safe-area-inset-bottom));
+  width:var(--pad);height:var(--pad);background:radial-gradient(circle,#ffffff0d 0 58%,transparent 60%)}
+#touch .pad button{pointer-events:none;width:34%;height:34%;border-radius:10px}
+.pad .up{left:33%;top:0}.pad .down{left:33%;bottom:0}.pad .left{left:0;top:33%}.pad .right{right:0;top:33%}
+.pad button::after{content:'';position:absolute;left:50%;top:50%;width:36%;height:30%;background:#fffb;
+  clip-path:polygon(50% 0,100% 100%,0 100%);transform:translate(-50%,-50%) rotate(var(--r,0deg))}
+.pad .right{--r:90deg}.pad .down{--r:180deg}.pad .left{--r:270deg}
+
+.btns{position:absolute;right:calc(var(--edge) + env(safe-area-inset-right));bottom:calc(var(--edge) + env(safe-area-inset-bottom));
+  width:calc(var(--btn) * 2.25);height:calc(var(--btn) * 1.65)}
+#touch .btns button{width:var(--btn);height:var(--btn);border-radius:50%;font-size:calc(var(--btn) * .3)}
 .btns .a{right:0;top:0}.btns .b{left:0;bottom:0}
-#touch .menu{right:calc(16px + env(safe-area-inset-right));top:calc(14px + env(safe-area-inset-top));padding:8px 12px;border-radius:8px;font-size:11px;letter-spacing:.5px}
+#touch .menu{right:calc(var(--edge) + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));
+  min-height:36px;padding:0 14px;border-radius:9px;font-size:12px;letter-spacing:.6px}
+body.touch.portrait #touch .menu{top:auto;bottom:calc(var(--edge) + var(--btn) * 1.65 + 18px + env(safe-area-inset-bottom));min-height:44px}
+
+/* En horizontal los controles van sobre la imagen: más discretos mientras no se tocan */
+body.touch:not(.portrait) #touch button{background:#ffffff0e;border-color:#ffffff24;color:#fff9}
+body.touch:not(.portrait) .pad{background:none}
+
+.hint{display:none;position:absolute;left:0;right:0;text-align:center;color:#ffffff40;
+  font:500 12px/1.4 system-ui,sans-serif;letter-spacing:.3px;pointer-events:none;
+  top:calc(var(--game-h,56vw) + 28px + env(safe-area-inset-top))}
+body.touch.portrait .hint{display:block}
+@media (max-height:620px){body.touch.portrait .hint{display:none}}

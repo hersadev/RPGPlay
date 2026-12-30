@@ -6,6 +6,12 @@
 <title>Ecos del Alba</title>
 <meta name="description" content="Ecos del Alba — un JRPG de pixel art con combate por tiempo activo. Capítulo I: La Llama Dormida.">
 <meta name="theme-color" content="#07070f">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ecos del Alba">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%2307070f'/%3E%3Cpath fill='%23ffb347' d='M7 2h2v2h1v2h1v3h-1v2H6V9H5V6h1V4h1z'/%3E%3Cpath fill='%23fff2b0' d='M7 6h2v4H7z'/%3E%3Crect x='5' y='12' width='6' height='2' fill='%238a6a4a'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -16,16 +22,17 @@
 
 <div id="touch" aria-hidden="true">
   <div class="pad">
-    <button data-a="up" class="up"></button>
-    <button data-a="left" class="left"></button>
-    <button data-a="right" class="right"></button>
-    <button data-a="down" class="down"></button>
+    <button data-a="up" class="up" tabindex="-1"></button>
+    <button data-a="left" class="left" tabindex="-1"></button>
+    <button data-a="right" class="right" tabindex="-1"></button>
+    <button data-a="down" class="down" tabindex="-1"></button>
   </div>
   <div class="btns">
-    <button data-a="cancel" class="b">B</button>
-    <button data-a="confirm" class="a">A</button>
+    <button data-a="cancel" class="b" tabindex="-1">B</button>
+    <button data-a="confirm" class="a" tabindex="-1">A</button>
   </div>
-  <button data-a="menu" class="menu">MENÚ</button>
+  <button data-a="menu" class="menu" tabindex="-1">MENÚ</button>
+  <p class="hint">Gira el móvil para ver el juego más grande</p>
 </div>
 
 <noscript>Ecos del Alba necesita JavaScript para funcionar.</noscript>

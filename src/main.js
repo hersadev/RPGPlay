@@ -165,11 +165,21 @@ class Game {
 
   // ---------------------------------------------------------------- pantalla
   resize() {
-    const vw = innerWidth, vh = innerHeight;
+    const body = document.body, touch = body.classList.contains('touch');
+    const portrait = innerHeight > innerWidth;
+    body.classList.toggle('portrait', portrait);
+    // en vertical táctil el juego ocupa el ancho de arriba y deja la mitad inferior a los controles
+    const vw = innerWidth, vh = touch && portrait ? innerHeight * 0.5 : innerHeight;
     let s = Math.min(vw / W, vh / H);
-    if (Settings.data.pixelPerfect && s >= 1) s = Math.max(1, Math.floor(s * (devicePixelRatio || 1)) / (devicePixelRatio || 1));
-    this.canvas.style.width = Math.floor(W * s) + 'px';
-    this.canvas.style.height = Math.floor(H * s) + 'px';
+    if (Settings.data.pixelPerfect && s >= 1) {
+      const dpr = devicePixelRatio || 1, exact = Math.max(1, Math.floor(s * dpr)) / dpr;
+      // en un móvil el múltiplo entero puede dejar la imagen mucho más pequeña: ahí se prioriza el tamaño
+      if (!touch || exact >= s * 0.88) s = exact;
+    }
+    const w = Math.floor(W * s), h = Math.floor(H * s);
+    this.canvas.style.width = w + 'px';
+    this.canvas.style.height = h + 'px';
+    body.style.setProperty('--game-h', h + 'px');
   }
 
   toggleFullscreen() {
@@ -246,4 +256,11 @@ game.start();
 
 // Acceso para depuración y pruebas automáticas desde la consola.
 window.__game = game;
+
+// Instalable como aplicación y jugable sin conexión. En local no se registra (salvo con ?sw)
+// para que los cambios se vean al recargar sin pelearse con la caché.
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')
+  && (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname) || location.search.includes('sw'))) {
+  navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('Service worker no registrado:', e));
+}
 window.__G = G;
