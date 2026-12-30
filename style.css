@@ -1,0 +1,20 @@
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#07070f;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#stage{position:fixed;inset:0;display:grid;place-items:center;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#game{display:block;image-rendering:pixelated;image-rendering:crisp-edges;background:#000;outline:none;
+  box-shadow:0 0 0 1px #15152a,0 20px 80px #000}
+
+/* Controles táctiles: sólo aparecen en pantallas táctiles */
+#touch{display:none;position:fixed;inset:0;pointer-events:none;z-index:2}
+body.touch #touch{display:block}
+#touch button{pointer-events:auto;position:absolute;border:0;color:#fff8;font:700 14px/1 system-ui,sans-serif;
+  background:#ffffff18;border:2px solid #ffffff30;backdrop-filter:blur(2px);touch-action:none}
+#touch button.on{background:#ffffff40}
+.pad{position:absolute;left:calc(18px + env(safe-area-inset-left));bottom:calc(18px + env(safe-area-inset-bottom));width:150px;height:150px}
+.pad button{width:52px;height:52px;border-radius:10px}
+.pad .up{left:49px;top:0}.pad .down{left:49px;bottom:0}.pad .left{left:0;top:49px}.pad .right{right:0;top:49px}
+.btns{position:absolute;right:calc(18px + env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));width:150px;height:110px}
+.btns button{width:64px;height:64px;border-radius:50%}
+.btns .a{right:0;top:0}.btns .b{left:0;bottom:0}
+#touch .menu{right:calc(16px + env(safe-area-inset-right));top:calc(14px + env(safe-area-inset-top));padding:8px 12px;border-radius:8px;font-size:11px;letter-spacing:.5px}
