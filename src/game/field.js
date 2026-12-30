@@ -9,7 +9,7 @@ import { drawText, drawOutlined, measure, COLORS } from '../engine/font.js';
 import { MAPS } from '../data/maps.js';
 import { ITEMS, FORMATIONS } from '../data/db.js';
 import { drawGround, objectArt, PALETTES } from '../art/tiles.js';
-import { charSprites, catSprites, wispSprites, enemyFrames, WALK_SEQ } from '../art/sprites.js';
+import { charSprites, catSprites, wispSprites, wolfFieldFrames, WALK_SEQ } from '../art/sprites.js';
 import { Dialogue, Choice, Toast, drawWindow } from './ui.js';
 import { G } from './state.js';
 import { Settings } from '../engine/save.js';
@@ -179,7 +179,7 @@ class Actor {
   sprite() {
     if (this.look === 'cat') { const s = catSprites(); return s[this.dir][this.moving ? Math.floor(this.anim) % 2 : 0]; }
     if (this.look === 'wolfnpc') {
-      if (!WOLF.right) { WOLF.right = enemyFrames('wolf'); WOLF.left = WOLF.right.map((c) => flipH(c)); }
+      if (!WOLF.right) { WOLF.right = wolfFieldFrames(); WOLF.left = WOLF.right.map((c) => flipH(c)); }
       return WOLF[this.dir === 'left' ? 'left' : 'right'][Math.floor(performance.now() / 180) % WOLF.right.length];
     }
     const s = charSprites(this.look);
@@ -650,7 +650,7 @@ export class FieldScene {
           if (blink) return;
           if (a.ko) ctx.drawImage(img, px - 4, py + 4);
           else if (a.look === 'cat') ctx.drawImage(img, px, py);
-          else if (a.look === 'wolfnpc') ctx.drawImage(img, px - 11, py - 12);
+          else if (a.look === 'wolfnpc') ctx.drawImage(img, px + 8 - (img.width >> 1), py + 18 - img.height);
           else ctx.drawImage(img, px, py - 8 + a.offY);
         },
       });

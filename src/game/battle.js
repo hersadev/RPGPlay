@@ -6,7 +6,7 @@ import { Runner } from '../engine/script.js';
 import { makeCanvas, ctx2d, painter, flipH, silhouette, BAYER4 } from '../engine/gfx.js';
 import { drawText, drawOutlined, measure, COLORS } from '../engine/font.js';
 import { SKILLS, ITEMS, ENEMIES, FORMATIONS, ELEMENTS } from '../data/db.js';
-import { charSprites, enemyFrames, weaponSprite, rotateNearest } from '../art/sprites.js';
+import { charSprites, enemyFrames, weaponSprite, rotateNearest, bossBody } from '../art/sprites.js';
 import { drawWindow, drawCursor, drawBar, ListMenu } from './ui.js';
 import { G } from './state.js';
 import { Settings } from '../engine/save.js';
@@ -1103,14 +1103,12 @@ export class BattleScene {
         const r = 18 + s * 1.6;
         const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.75 + s * 0.4;
         const w = Math.max(1, 4 - Math.floor(s / 6));
-        P.r(x - w / 2, y - w / 2, w, w, s % 5 === 0 ? '#5a2a86' : '#2a1240');
+        P.r(x - w / 2, y - w / 2, w, w, s % 5 === 0 ? '#6a3a9a' : '#2e1548');
+        if (w > 1) P.p(x - w / 2, y - w / 2, s % 5 === 0 ? '#9a6ac8' : '#4a2a6e');
       }
     }
     // cuerpo
-    P.circ(cx, cy, 24, '#120820');
-    P.circ(cx - 2, cy - 2, 21, '#24103c');
-    P.circ(cx - 6, cy - 7, 12, '#341a54');
-    P.circ(cx - 9, cy - 11, 4, '#4f2a78');
+    ctx.drawImage(bossBody(), cx - 26, cy - 26);
     for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + t * 0.4; P.p(cx + Math.cos(a) * 22, cy + Math.sin(a) * 22, '#7a3ab0'); }
     // ojo
     if (e.eyeOpen) {
