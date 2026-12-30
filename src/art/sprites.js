@@ -1,7 +1,7 @@
 // Sprites con acabado de 16 bits. Personajes (16x24) compuestos por capas de letras
 // (cabeza + cuerpo + piernas) y pintados con rampas, volumen y contorno selectivo;
 // enemigos esculpidos por capas con el mismo sistema de luz.
-import { makeCanvas, ctx2d, drawGrid, flipH, silhouette, ramp, mix, hex, sculpt, toneField, quantize } from '../engine/gfx.js';
+import { makeCanvas, ctx2d, flipH, silhouette, ramp, mix, hex, sculpt, toneField, quantize } from '../engine/gfx.js';
 
 const K = '#1a1222';
 
@@ -543,12 +543,20 @@ const cache = new Map();
 
 const TONE = { h: ['h', 0], H: ['h', -1], l: ['h', 1], s: ['s', 0], S: ['s', -1], c: ['c', 0], C: ['c', -1], d: ['c', 1],
   a: ['a', 0], A: ['a', -1], g: ['g', 0], m: ['m', 0], M: ['m', -1], p: ['p', 0], P: ['p', -1], b: ['b', 0], B: ['b', -1],
-  w: ['w', 0], e: ['e', 0], i: ['e', 1] };
+  w: ['w', 0], e: ['e', 0], i: ['e', 1],
+  // equipo: o/O tela y u/U acento de la armadura, y ribete, z/Z malla, r/R accesorio,
+  // v/V/j hoja (j = filo brillante), n/N madera o empuñadura, q/Q gema, f/F guarnición
+  o: ['o', 0], O: ['o', -1], u: ['u', 0], U: ['u', -1], y: ['y', 0], z: ['z', 0], Z: ['z', -1], r: ['r', 0], R: ['r', -1],
+  v: ['v', 0], V: ['v', -1], j: ['v', 1], n: ['n', 0], N: ['n', -1], q: ['q', 0], Q: ['q', -1], f: ['f', 0], F: ['f', -1] };
 // round: radio del abombado; gain: contraste de la luz; spec: brillo especular
 const MATERIAL = {
   h: { round: 3, gain: 3.4, spec: true }, m: { round: 3, gain: 4.4, spec: true }, g: { round: 1.5, gain: 3, spec: true },
   s: { round: 2.5, gain: 2.6 }, w: { round: 2.5, gain: 2.8 }, c: { round: 2.5, gain: 3.2 }, a: { round: 2, gain: 3 },
   p: { round: 2, gain: 3 }, b: { round: 1.5, gain: 3, spec: true },
+  o: { round: 2.5, gain: 3.2 }, u: { round: 2, gain: 3 }, y: { round: 1.5, gain: 3, spec: true },
+  z: { round: 2, gain: 4.4, spec: true }, r: { round: 1.5, gain: 3, spec: true },
+  v: { round: 1.5, gain: 4, spec: true }, n: { round: 1.5, gain: 2.6 }, q: { round: 1.5, gain: 3, spec: true },
+  f: { round: 1.5, gain: 3, spec: true },
 };
 
 function stamp(M, rows, ox = 0, oy = 0) {
@@ -629,31 +637,163 @@ function render16(M, pal, ctx) {
 
 const blank = (w, h) => Array.from({ length: h }, () => new Array(w).fill(null));
 
-/** Fotogramas de un personaje: { down:[3], up:[3], side:[3], left/right, attack, ko }. */
-export function charSprites(lookId) {
-  if (cache.has(lookId)) return cache.get(lookId);
+// ------------------------------------------------------------------ Equipo visible
+// La armadura cambia el traje (colores y textura), los accesorios se ven sobre el cuerpo
+// y el arma se lleva encima en el mapa. Solo afecta a los miembros del grupo.
+
+const OUTFITS = {
+  ropa: { o: '#2f6f7a', u: '#f09a3a', y: '#e2b04a' },
+  tunica_lino: { o: '#b23a3a', u: '#7a2438', y: '#e2b04a' },
+  habito: { o: '#7d7f8f', u: '#7a5232', y: '#d9b36a' },
+  jubon: { o: '#8a5530', u: '#4e3020', y: '#e8c078', tex: 'studs' },
+  tunica_enc: { o: '#34428e', u: '#5a2a8a', y: '#7fe8ff', tex: 'runes' },
+  cota: { o: '#a8b0c2', z: '#a8b0c2', u: '#8a2a2a', y: '#d8dce8', tex: 'chain' },
+  none: { o: '#cfc4a8', u: '#a08a6a', y: '#a08a6a' },
+};
+const ACCESSORY = { cinta: '#5aa03a', brazal: '#c48a3a', amuleto_jade: '#3ac08a', pluma: '#e8f0ff', anillo_vigor: '#ffd24a' };
+// Fila de la frente (o de la cinta del sombrero) en cada cabeza del grupo
+const BAND_ROW = { spiky: 5, witch: 5, monk: 4 };
+
+/** Aspecto de cada arma: tipo, colores (v hoja, n madera, q gema, f guarnición) y forma. */
+export const WEAPON_LOOKS = {
+  espada_corta: { type: 'sword', pal: { v: '#c8d0dc', n: '#6b4426', f: '#b08a4a', q: '#c8d0dc' }, blade: 7 },
+  espada_hierro: { type: 'sword', pal: { v: '#9ea8bc', n: '#3e2c22', f: '#7a808e', q: '#4a6ad0' }, blade: 10, gem: true },
+  hoja_ascua: { type: 'sword', pal: { v: '#ff8a3a', n: '#5a2a1a', f: '#e2b04a', q: '#ffe27a' }, blade: 10, gem: true, flame: true },
+  vara_fresno: { type: 'staff', pal: { n: '#c09a64', q: '#d8f0ff', v: '#c8d0dc', f: '#8a6a3a' }, top: 'quartz' },
+  baculo_roble: { type: 'staff', pal: { n: '#6a4426', q: '#4aa0ff', v: '#c8d0dc', f: '#b08a4a' }, top: 'curl' },
+  cetro_lunar: { type: 'staff', pal: { n: '#b8c0d8', q: '#a8e8ff', v: '#eef0fa', f: '#c9963a' }, top: 'moon' },
+  maza: { type: 'mace', pal: { n: '#7a5232', v: '#8a909e', f: '#5a4030', q: '#8a909e' }, head: 'round' },
+  lucero: { type: 'mace', pal: { n: '#4a3424', v: '#a8b0c0', f: '#c9963a', q: '#ff6a4a' }, head: 'star' },
+};
+
+/** Barra de un píxel con contorno; behind = solo pinta donde no hay nada (queda detrás). */
+function bar(M, x0, y0, x1, y1, ch, behind = false) {
+  const pts = [], n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+  for (let i = 0; i <= n; i++) pts.push([Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n)]);
+  const on = new Set(pts.map(([x, y]) => x + ',' + y));
+  const put = (x, y, c) => { if (y >= 0 && y < M.length && x >= 0 && x < M[0].length && (!behind || !M[y][x])) M[y][x] = c; };
+  for (const [x, y] of pts) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!on.has(x + dx + ',' + (y + dy))) put(x + dx, y + dy, 'k');
+  for (const [x, y] of pts) put(x, y, ch);
+}
+
+function stampBehind(M, rows, ox, oy) {
+  for (let y = 0; y < rows.length; y++) for (let x = 0; x < rows[y].length; x++) {
+    const ch = rows[y][x], yy = oy + y, xx = ox + x;
+    if (ch !== '.' && yy >= 0 && yy < M.length && xx >= 0 && xx < M[0].length && !M[yy][xx]) M[yy][xx] = ch;
+  }
+}
+
+const STAFF_TOPS = {
+  quartz: ['..kk..', '.kwqk.', 'kqqqQk', 'kqqQQk', '.kqQk.', '.kffk.'],
+  curl: ['.kkkk.', 'knnnNk', 'kNkkNk', 'kNkqqk', '.kkqQk', '..knNk'],
+  moon: ['kk..kk', 'kvkkvk', 'kvqqvk', '.kvvk.', '.kffk.', '..kk..'],
+};
+const MACE_HEADS = {
+  round: ['.kkk.', 'kvvVk', 'kvVVk', '.kkk.'],
+  star: ['.v.v.', 'vkvkv', 'kvqVk', 'vkVkv', '.v.v.'],
+};
+
+/** Arma llevada encima en el mapa (no en combate, donde se empuña). */
+function carryWeapon(M, look, dir, bob, type) {
+  if (type === 'sword') {
+    if (dir === 'down') { bar(M, 13, 12 + bob, 14, 9 + bob, 'n', true); bar(M, 12, 12 + bob, 14, 12 + bob, 'f', true); }
+    else if (dir === 'up') { bar(M, 5, 19 + bob, 11, 12 + bob, 'n'); bar(M, 12, 11 + bob, 13, 9 + bob, 'N'); bar(M, 10, 11 + bob, 12, 13 + bob, 'f'); }
+    else { bar(M, 9, 17 + bob, 14, 21 + bob, 'n'); bar(M, 8, 16 + bob, 8, 16 + bob, 'f'); }
+  } else if (type === 'staff') {
+    const x = dir === 'down' ? 2 : dir === 'up' ? 13 : 6;
+    bar(M, x, 6, x, 22, 'n');
+    stamp(M, STAFF_TOPS[look.top], x - 2, 0);
+    // la mano vuelve a quedar delante del bastón
+    const hy = 15 + bob;
+    if (dir === 'side') { M[hy][5] = 's'; M[hy][6] = 'S'; }
+    else if (dir === 'down') { M[hy][2] = 's'; M[hy][3] = 'S'; }
+    else { M[hy][12] = 'S'; M[hy][13] = 's'; }
+  } else if (type === 'mace') {
+    const hx = dir === 'down' ? 13 : dir === 'up' ? 2 : 4, hy = 16 + bob;
+    const head = MACE_HEADS[look.head];
+    const tx = dir === 'side' ? hx - 1 : hx;
+    bar(M, hx, hy, tx, hy + 3, 'n');
+    stamp(M, head, tx - 2, hy + 3);
+  }
+}
+
+/** Traje: pasa las letras del cuerpo a las de la armadura y aplica su textura. */
+function dressBody(M, outfit) {
+  const map = { c: 'o', C: 'O', d: 'o', a: 'u', A: 'U', g: 'y' };
+  for (let y = 0; y < M.length; y++) for (let x = 0; x < M[0].length; x++) {
+    let ch = M[y][x];
+    if (!ch || !map[ch]) continue;
+    ch = map[ch];
+    if (outfit.tex === 'chain' && (ch === 'o' || ch === 'O')) ch = ch === 'O' || (x + y) % 2 ? 'Z' : 'z';
+    else if (outfit.tex === 'studs' && ch === 'o' && x % 3 === 1 && y % 3 === 0 && y < 17) ch = 'y';
+    else if (outfit.tex === 'runes' && ch === 'o' && y >= 18 && (x * 2 + y) % 5 === 0) ch = 'y';
+    M[y][x] = ch;
+  }
+}
+
+function wearAccessory(M, acc, head, dir, bob) {
+  if (acc === 'cinta') {
+    const row = BAND_ROW[head] + bob;
+    let last = -1;
+    for (let x = 0; x < 16; x++) { const ch = M[row][x]; if (ch && ch !== 'k') { M[row][x] = x % 2 ? 'R' : 'r'; last = x; } }
+    if (dir === 'side' && last > 0) stampBehind(M, ['k.', 'rk', 'kr', '.k'], last + 1, row - 1);
+  } else if (acc === 'brazal' || acc === 'anillo_vigor') {
+    let first = true;
+    for (let y = 13; y < 22; y++) for (let x = 0; x < 16; x++) {
+      if (M[y][x] !== 's' && M[y][x] !== 'S') continue;
+      if (acc === 'anillo_vigor') { if (first) { M[y][x] = 'r'; first = false; } continue; }
+      const up = M[y - 1][x];
+      if (up && 'oOuUzZy'.includes(up)) M[y - 1][x] = 'r';
+    }
+  } else if (acc === 'amuleto_jade') {
+    const y = 13 + bob;
+    if (dir === 'down') { M[y][7] = 'r'; M[y][8] = 'R'; M[y - 1][7] = 'k'; M[y - 1][8] = 'k'; }
+    else if (dir === 'side') { M[y][5] = 'r'; }
+  } else if (acc === 'pluma') {
+    const rows = dir === 'up' ? ['k..', 'rk.', 'Rrk', '.rk', '.k.'] : ['..k', '.kr', 'krR', 'kr.', '.k.'];
+    stampBehind(M, rows, dir === 'up' ? 2 : dir === 'side' ? 12 : 11, bob);
+  }
+}
+
+/** Fotogramas de un miembro del grupo con su equipo puesto. */
+export function memberSprites(m, opts) {
+  return charSprites(m.id, m.equip, opts);
+}
+
+/**
+ * Fotogramas de un personaje: { down:[3], up:[3], side:[3], left/right, attack, ko }.
+ * equip ({ weapon, armor, acc }) viste al personaje; carry = false omite el arma
+ * enfundada (en combate se dibuja empuñada aparte).
+ */
+export function charSprites(lookId, equip = null, { carry = true } = {}) {
+  const key = equip ? `${lookId}|${equip.weapon}|${equip.armor}|${equip.acc}|${carry ? 1 : 0}` : lookId;
+  if (cache.has(key)) return cache.get(key);
   const look = LOOKS[lookId];
-  const pal = { ...SKIN, ...look.pal };
   const head = HEADS[look.head];
-  const heads = head;
   const isRobe = look.body === 'robe';
   const body = isRobe ? ROBE : BODIES[look.body];
   const ctx = { head: look.head };
+  const outfit = equip && (OUTFITS[equip.armor || 'none'] || OUTFITS.none);
+  const pal = { ...SKIN, ...look.pal };
+  if (outfit) Object.assign(pal, outfit, { z: outfit.z || outfit.o });
+  const wl = equip && WEAPON_LOOKS[equip.weapon];
+  if (wl) Object.assign(pal, wl.pal);
+  if (equip && ACCESSORY[equip.acc]) pal.r = ACCESSORY[equip.acc];
 
   const frame = (dir, legIdx, pose) => {
     const M = blank(16, 24);
-    const bdir = dir === 'up' ? 'up' : dir;
-    const bodyRows = pose === 'attack' ? body.attack : body[bdir];
+    const bodyRows = pose === 'attack' ? body.attack : body[dir];
     // al dar el paso el cuerpo baja un píxel: da peso a la animación
     const bob = legIdx ? 1 : 0;
-    if (isRobe) {
-      stamp(M, [ROBE.feet[dir === 'side' ? 'side' : 'down'][legIdx]], 0, 23);
-      stamp(M, bodyRows, 0, 10 + bob);
-    } else {
-      stamp(M, LEGS[dir === 'side' ? 'side' : 'down'][legIdx], 0, 18);
-      stamp(M, bodyRows, 0, 10 + bob);
+    if (isRobe) stamp(M, [ROBE.feet[dir === 'side' ? 'side' : 'down'][legIdx]], 0, 23);
+    else stamp(M, LEGS[dir === 'side' ? 'side' : 'down'][legIdx], 0, 18);
+    stamp(M, bodyRows, 0, 10 + bob);
+    if (outfit) dressBody(M, outfit);
+    stamp(M, head[dir], 0, bob);
+    if (equip) {
+      if (equip.acc) wearAccessory(M, equip.acc, look.head, dir, bob);
+      if (wl && carry && pose !== 'attack') carryWeapon(M, wl, dir, bob, wl.type);
     }
-    stamp(M, heads[dir], 0, bob);
     return render16(M, pal, ctx);
   };
 
@@ -664,7 +804,7 @@ export function charSprites(lookId) {
   set.attack = frame('side', 1, 'attack');
   set.ko = koFrame(set.side[0]);
   set.white = set.side.map((f) => silhouette(f, '#ffffff'));
-  cache.set(lookId, set);
+  cache.set(key, set);
   return set;
 }
 
@@ -681,25 +821,43 @@ function koFrame(src) {
 export const WALK_SEQ = [0, 1, 0, 2];
 
 // ------------------------------------------------------------------ Armas (para combate)
-const WEAPON_GRIDS = {
-  sword: { rows: ['..k..', '.kwk.', '.kmk.', '.kmk.', '.kmk.', '.kmk.', '.kmk.', 'kgggk', '..a..', '..a..', '..k..'],
-    pal: { k: K, w: '#ffffff', m: '#c9d2e0', g: '#e2b04a', a: '#6b4426' } },
-  fsword: { rows: ['..k..', '.kyk.', '.kok.', '.kok.', '.kmk.', '.kmk.', '.kmk.', 'kgggk', '..a..', '..a..', '..k..'],
-    pal: { k: K, y: '#fff2a0', o: '#ff9a3a', m: '#e0c2a8', g: '#e2b04a', a: '#6b4426' } },
-  staff: { rows: ['.kk.', 'kwbk', 'kbbk', '.kk.', '.ak.', '.ak.', '.ak.', '.ak.', '.ak.', '.ak.', '.ak.', '.kk.'],
-    pal: { k: K, w: '#e8f7ff', b: '#8fd0ff', a: '#8a5a32' } },
-  mace: { rows: ['.k.k.', 'kmmmk', 'kmwmk', 'kmmmk', '.kak.', '..a..', '..a..', '..a..', '..a..', '..k..'],
-    pal: { k: K, m: '#9aa3b3', w: '#e8eef7', a: '#6b4426' } },
-};
-const weaponCache = new Map();
-export function weaponSprite(kind) {
-  if (!weaponCache.has(kind)) {
-    const w = WEAPON_GRIDS[kind];
-    const c = makeCanvas(w.rows[0].length, w.rows.length);
-    drawGrid(ctx2d(c), w.rows, w.pal);
-    weaponCache.set(kind, c);
+// Cuadrículas verticales (punta arriba) pintadas con el mismo render que los personajes.
+
+function weaponRows(wl) {
+  if (wl.type === 'sword') {
+    const rows = ['...k...', wl.flame ? '..kqk..' : '..kjk..'];
+    for (let i = 0; i < wl.blade; i++) rows.push(wl.flame && i % 3 === 1 ? '.kjqVk.' : '.kjvVk.');
+    rows.push(wl.gem ? 'kffqfFk' : 'kfffffk', '..kNk..', '..knk..', '..kNk..', '..kfk..', '...k...');
+    return rows;
   }
-  return weaponCache.get(kind);
+  if (wl.type === 'staff') {
+    const rows = [...STAFF_TOPS[wl.top]];
+    for (let i = 0; i < 13; i++) rows.push(i % 4 === 3 ? '.kNnk.' : '.knNk.');
+    rows.push('.kffk.', '..kk..');
+    return rows;
+  }
+  const head = wl.head === 'star'
+    ? ['..v.v..', '.vkvkv.', '.kvjvk.', 'vkvqvVv', '.kvVVk.', '.vkVkv.', '..v.v..']
+    : ['..kkk..', '.kvjvk.', 'kvjvvVk', 'kvvvVVk', '.kVVVk.', '..kkk..'];
+  const rows = [...head];
+  for (let i = 0; i < 7; i++) rows.push('..knk..');
+  rows.push('..kfk..', '...k...');
+  return rows;
+}
+
+// compatibilidad: tipos genéricos por si llega uno en vez del objeto concreto
+const WEAPON_BY_TYPE = { sword: 'espada_corta', fsword: 'hoja_ascua', staff: 'vara_fresno', mace: 'maza' };
+const weaponCache = new Map();
+/** Sprite de un arma concreta (id del objeto) o de un tipo genérico. */
+export function weaponSprite(id) {
+  if (!weaponCache.has(id)) {
+    const wl = WEAPON_LOOKS[id] || WEAPON_LOOKS[WEAPON_BY_TYPE[id]] || WEAPON_LOOKS.espada_corta;
+    const rows = weaponRows(wl);
+    const M = blank(rows[0].length, rows.length);
+    stamp(M, rows);
+    weaponCache.set(id, render16(M, { ...SKIN, w: '#ffffff', ...wl.pal }, {}));
+  }
+  return weaponCache.get(id);
 }
 
 /** Rotación por vecino más cercano: mantiene píxeles nítidos a cualquier ángulo. */
@@ -719,6 +877,27 @@ export function rotateNearest(src, angle) {
     d[di] = sg[si]; d[di + 1] = sg[si + 1]; d[di + 2] = sg[si + 2]; d[di + 3] = 255;
   }
   g.putImageData(img, 0, 0);
+  return c;
+}
+
+/** Ángulo con el que se empuña el arma en reposo (radianes, 0 = vertical). */
+export const HOLD_ANGLE = 0.8;
+
+/** Pose de combate con el arma en la mano, para vistas previas (equipo, estado). */
+export function battlePose(lookId, equip) {
+  const key = `pose|${lookId}|${equip.weapon}|${equip.armor}|${equip.acc}`;
+  if (cache.has(key)) return cache.get(key);
+  const spr = charSprites(lookId, equip, { carry: false }).left[0];
+  const c = makeCanvas(30, 32), g = ctx2d(c);
+  const ox = 8, oy = 6;
+  if (equip.weapon) {
+    // igual que en combate: el arma a un costado, por detrás del cuerpo
+    const w = weaponSprite(equip.weapon), r = rotateNearest(w, HOLD_ANGLE);
+    const hx = ox + 9, hy = oy + 16, len = w.height;
+    g.drawImage(r, Math.round(hx + Math.sin(HOLD_ANGLE) * (len / 2 - 3) - r.width / 2), Math.round(hy - Math.cos(HOLD_ANGLE) * (len / 2 - 3) - r.height / 2));
+  }
+  g.drawImage(spr, ox, oy);
+  cache.set(key, c);
   return c;
 }
 

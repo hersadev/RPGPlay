@@ -6,7 +6,7 @@ import { drawText, measure, COLORS, wrap } from '../engine/font.js';
 import { Settings, Saves } from '../engine/save.js';
 import { ITEMS, SKILLS, STAT_NAMES, CHARS } from '../data/db.js';
 import { MAPS } from '../data/maps.js';
-import { charSprites } from '../art/sprites.js';
+import { charSprites, memberSprites, battlePose } from '../art/sprites.js';
 import { drawWindow, drawCursor, drawBar, ListMenu, THEMES } from './ui.js';
 import { G } from './state.js';
 
@@ -394,7 +394,7 @@ export class MenuScene {
   }
 
   drawMemberCard(ctx, m, x, y, w, highlight) {
-    const s = charSprites(m.id);
+    const s = memberSprites(m);
     ctx.drawImage(m.alive ? s.down[0] : s.ko, x + 8, y + (m.alive ? 8 : 16));
     drawText(ctx, m.name, x + 32, y + 6, { color: highlight ? COLORS.g : COLORS.w });
     drawText(ctx, `Nv ${m.level}`, x + w - 10, y + 6, { align: 'right', color: '#c8cae0' });
@@ -473,7 +473,7 @@ export class MenuScene {
   }
 
   drawMiniHeader(ctx, m, x, y) {
-    ctx.drawImage(charSprites(m.id).down[0], x, y + 2);
+    ctx.drawImage(memberSprites(m).down[0], x, y + 2);
     drawText(ctx, `${m.name}  Nv ${m.level}`, x + 24, y + 2, { color: COLORS.g });
     drawText(ctx, `PV ${m.hp}/${m.maxHp}    PM ${m.mp}/${m.maxMp}`, x + 24, y + 14);
   }
@@ -521,6 +521,14 @@ export class MenuScene {
       const text = slot === 'optimize' ? 'Equipa automáticamente lo mejor que lleváis.' : id ? ITEMS[id].desc : 'Nada equipado.';
       wrap(text, 150).forEach((l, i) => drawText(ctx, l, 10, 114 + i * 11, { color: '#c8cae0' }));
     }
+    // vista previa: así se ve ahora y así se vería con la pieza elegida
+    const px = 150, py = 4;
+    ctx.drawImage(battlePose(m.id, m.equip), px, py);
+    if (picking) {
+      const next = { ...m.equip, [this.eqSlot]: previewId };
+      drawText(ctx, '>', px + 34, py + 13, { color: '#7a7c98' });
+      ctx.drawImage(battlePose(m.id, next), px + 40, py);
+    }
     if (picking && previewId && ITEMS[previewId]) {
       const d = ITEMS[previewId];
       if (d.elem || d.immune) drawText(ctx, d.elem ? 'Ataque de fuego' : 'Inmune al veneno', 178, 48 + 7 * 13 + 6, { color: COLORS.o });
@@ -530,7 +538,7 @@ export class MenuScene {
   r_status(ctx) {
     const m = G.party[this.memberIdx];
     drawWindow(ctx, 0, 0, W, H);
-    const s = charSprites(m.id);
+    const s = memberSprites(m);
     ctx.save(); ctx.imageSmoothingEnabled = false;
     ctx.drawImage(s.down[0], 12, 10, 32, 48);
     ctx.restore();

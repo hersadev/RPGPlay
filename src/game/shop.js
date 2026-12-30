@@ -158,7 +158,8 @@ export class ShopScene {
     const shown = (MAIN_STAT[slot] || []).filter((s) => stats.includes(s)).concat(stats.filter((s) => !(MAIN_STAT[slot] || []).includes(s))).slice(0, 2);
     G.party.forEach((m, i) => {
       const yy = y + 36 + i * 22;
-      const spr = charSprites(m.id);
+      // quien puede equiparlo aparece ya con la pieza puesta
+      const spr = charSprites(m.id, m.canEquip(id) ? { ...m.equip, [slot]: id } : m.equip);
       const bob = m.canEquip(id) ? Math.round(Math.sin(this.t * 6 + i) * 0.6) : 0;
       ctx.globalAlpha = m.canEquip(id) ? 1 : 0.45;
       ctx.drawImage(spr.down[0], x, yy - 6 + bob);

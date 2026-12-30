@@ -9,7 +9,7 @@ import { drawText, drawOutlined, measure, COLORS } from '../engine/font.js';
 import { MAPS } from '../data/maps.js';
 import { ITEMS, FORMATIONS } from '../data/db.js';
 import { drawGround, objectArt, PALETTES } from '../art/tiles.js';
-import { charSprites, catSprites, wispSprites, wolfFieldFrames, WALK_SEQ } from '../art/sprites.js';
+import { charSprites, memberSprites, catSprites, wispSprites, wolfFieldFrames, WALK_SEQ } from '../art/sprites.js';
 import { Dialogue, Choice, Toast, drawWindow } from './ui.js';
 import { G } from './state.js';
 import { Settings } from '../engine/save.js';
@@ -182,7 +182,9 @@ class Actor {
       if (!WOLF.right) { WOLF.right = wolfFieldFrames(); WOLF.left = WOLF.right.map((c) => flipH(c)); }
       return WOLF[this.dir === 'left' ? 'left' : 'right'][Math.floor(performance.now() / 180) % WOLF.right.length];
     }
-    const s = charSprites(this.look);
+    // el protagonista y quienes le siguen llevan su equipo a la vista
+    const m = (this.id === 'player' || this.id.startsWith('f:')) && G.party.find((p) => p.id === this.look);
+    const s = m ? memberSprites(m) : charSprites(this.look);
     if (this.ko) return s.ko;
     return s[this.dir === 'up' ? 'up' : this.dir === 'down' ? 'down' : this.dir][this.frame];
   }

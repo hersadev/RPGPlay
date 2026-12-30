@@ -6,7 +6,7 @@ import { Runner } from '../engine/script.js';
 import { makeCanvas, ctx2d, painter, flipH, silhouette, BAYER4 } from '../engine/gfx.js';
 import { drawText, drawOutlined, measure, COLORS } from '../engine/font.js';
 import { SKILLS, ITEMS, ENEMIES, FORMATIONS, ELEMENTS } from '../data/db.js';
-import { charSprites, enemyFrames, weaponSprite, rotateNearest, bossBody } from '../art/sprites.js';
+import { memberSprites, enemyFrames, weaponSprite, rotateNearest, bossBody, HOLD_ANGLE } from '../art/sprites.js';
 import { drawWindow, drawCursor, drawBar, ListMenu } from './ui.js';
 import { G } from './state.js';
 import { Settings } from '../engine/save.js';
@@ -42,7 +42,7 @@ class PartyUnit extends Unit {
     this.name = m.name; this.id = m.id;
     [this.hx, this.hy] = PARTY_POS[i];
     this.status = { ...m.status };
-    this.sprites = charSprites(m.id);
+    this.sprites = memberSprites(m, { carry: false });
   }
   get hp() { return this.m.hp; } set hp(v) { this.m.hp = v; }
   get mp() { return this.m.mp; } set mp(v) { this.m.mp = v; }
@@ -1037,13 +1037,19 @@ export class BattleScene {
     if (u.shake > 0) x += Math.round(Math.sin(u.shake * 80) * 2);
     // sombra
     ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(Math.round(u.hx + u.ox - 6), u.hy - 2, 12, 3);
+    const kind = u.m.equip.weapon || u.m.def.weapon;
+    if (u.pose !== 'attack' && kind && !(weak && u.pose === 'idle')) {
+      // en reposo el arma se sostiene a un costado, por detrás del cuerpo
+      const r = rotatedWeapon(kind, 'hold', HOLD_ANGLE);
+      const len = weaponSprite(kind).height, hx = x + 9, hy = y + 16;
+      ctx.drawImage(r, Math.round(hx + Math.sin(HOLD_ANGLE) * (len / 2 - 3) - r.width / 2), Math.round(hy - Math.cos(HOLD_ANGLE) * (len / 2 - 3) - r.height / 2));
+    }
     if (weak && u.pose === 'idle') {
       // agotado: agachado
       ctx.drawImage(img, 0, 0, 16, 21, Math.round(x), Math.round(y + 3), 16, 21);
     } else ctx.drawImage(img, Math.round(x), Math.round(y));
     if (u.pose === 'attack' && !u.isEnemy) {
       // arco de tajo: de arriba-atrás a abajo-delante, en 6 ángulos precalculados
-      const kind = u.m.def.weapon === 'sword' ? (u.weaponElem === 'fire' ? 'fsword' : 'sword') : u.m.def.weapon;
       const step = Math.min(SWING.length - 1, Math.floor(u.poseT / 0.028));
       const ang = SWING[step];
       const r = rotatedWeapon(kind, step, ang);

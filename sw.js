@@ -1,7 +1,7 @@
 // Service worker: guarda el juego para jugar sin conexión.
 // Sirve primero lo que hay en caché y a la vez lo actualiza desde la red, así cada
 // publicación nueva se ve en la siguiente visita sin tener que cambiar la versión a mano.
-const CACHE = 'ecos-del-alba-v1';
+const CACHE = 'ecos-del-alba-v2';
 const FILES = [
   './',
   './index.html',
