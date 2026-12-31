@@ -32,6 +32,11 @@ El juego es una PWA: se puede instalar y jugar sin conexión.
 Tras instalarlo se abre a pantalla completa. Cada versión nueva se descarga en segundo plano
 y se aplica en la siguiente visita.
 
+## Sincronizar entre dispositivos
+
+Las partidas pueden copiarse en una hoja de Google Sheets para seguir la misma partida en el móvil
+y en el ordenador: **Configuración → Sincronizar partidas**. Cómo preparar la hoja: [sync/README.md](sync/README.md).
+
 ## Contenido del capítulo
 
 - Aldea de Brisaval, Bosque Susurrante, el faro y su cima.

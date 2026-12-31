@@ -4,10 +4,10 @@ import { input } from '../engine/input.js';
 import { Music, sfx } from '../engine/audio.js';
 import { makeCanvas, ctx2d, painter, BAYER4, silhouette } from '../engine/gfx.js';
 import { drawText, drawOutlined, wrap, COLORS } from '../engine/font.js';
-import { Saves } from '../engine/save.js';
+import { Saves, Cloud } from '../engine/save.js';
 import { objectArt } from '../art/tiles.js';
 import { drawWindow, ListMenu } from './ui.js';
-import { ConfigPanel, SlotPanel } from './menu.js';
+import { CLOUD_TEXT, CLOUD_COLOR, ConfigPanel, SlotPanel } from './menu.js';
 import { G } from './state.js';
 
 // ------------------------------------------------------------------ Paisaje nocturno compartido
@@ -135,19 +135,31 @@ export class TitleScene {
     this.mode = 'press';
     this.embers = [];
     this.buildMenu();
+    this.cloudRev = Cloud.revision;
+    Cloud.sync();
   }
 
   buildMenu() {
+    const keep = this.menu && this.menu.current && this.menu.current.value;
     const items = [];
     if (Saves.any()) items.push({ label: 'Continuar', value: 'continue' });
     items.push({ label: 'Nueva partida', value: 'new' });
     if (Saves.any()) items.push({ label: 'Cargar partida', value: 'load' });
     items.push({ label: 'Configuración', value: 'config' });
     this.menu = new ListMenu(items, { rows: items.length });
+    // Si «Continuar» acaba de aparecer (llegó una partida de la nube), se selecciona.
+    const i = items.findIndex((it) => it.value === (keep && keep !== 'new' ? keep : 'continue'));
+    if (i >= 0) this.menu.index = i;
   }
 
   update(dt) {
     this.t += dt;
+    // Han llegado partidas de otro dispositivo: refrescar «Continuar» y las ranuras.
+    if (this.cloudRev !== Cloud.revision) {
+      this.cloudRev = Cloud.revision;
+      this.buildMenu();
+      if (this.slots) this.slots.refresh();
+    }
     if (Math.random() < dt * 6) this.embers.push({ x: rand(254, 274), y: rand(46, 54), vx: rand(-6, 6), vy: rand(-14, -6), life: rand(1.5, 3), t: 0 });
     for (const e of this.embers) { e.t += dt; e.x += (e.vx + Math.sin(e.t * 3) * 4) * dt; e.y += e.vy * dt; }
     this.embers = this.embers.filter((e) => e.t < e.life);
@@ -216,6 +228,7 @@ export class TitleScene {
       drawWindow(ctx, 0, 0, W, 20); drawText(ctx, 'Configuración', 10, 6, { color: COLORS.g });
       this.config.render(ctx, 20, 24, W - 40);
     }
+    if (Cloud.status !== 'off' && (this.mode === 'press' || this.mode === 'menu')) drawText(ctx, 'Nube: ' + CLOUD_TEXT[Cloud.status], 4, H - 10, { color: CLOUD_COLOR[Cloud.status], shadow: false });
     drawText(ctx, 'v1.0', W - 4, H - 10, { align: 'right', color: '#4a4c68', shadow: false });
   }
 }

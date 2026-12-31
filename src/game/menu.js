@@ -3,7 +3,7 @@ import { W, H, fmtTime, clamp } from '../engine/util.js';
 import { input } from '../engine/input.js';
 import { sfx, Audio } from '../engine/audio.js';
 import { drawText, measure, COLORS, wrap } from '../engine/font.js';
-import { Settings, Saves } from '../engine/save.js';
+import { Settings, Saves, Cloud, SYNC_URL } from '../engine/save.js';
 import { ITEMS, SKILLS, STAT_NAMES, CHARS } from '../data/db.js';
 import { MAPS } from '../data/maps.js';
 import { charSprites, memberSprites, battlePose } from '../art/sprites.js';
@@ -28,12 +28,21 @@ export class ConfigPanel {
       { label: 'Temblor de pantalla', get: () => (Settings.data.shake ? 1 : 0), set: (v) => (Settings.data.shake = !!v), min: 0, max: 1, names: ['No', 'Sí'] },
       { label: 'Color de ventanas', get: () => Settings.data.windowColor, set: (v) => (Settings.data.windowColor = v), min: 0, max: THEMES.length - 1, names: THEMES.map((t) => t.name) },
     ];
+    if (SYNC_URL) {
+      this.rows.push({ label: 'Sincronizar partidas', action: askCloudKey, text: () => CLOUD_TEXT[Cloud.status], color: () => CLOUD_COLOR[Cloud.status],
+        help: 'Usa tu hoja de Google para seguir la partida en otro dispositivo. Pulsa para poner la clave.' });
+    }
   }
   update() {
     const n = this.rows.length;
     if (input.repeat('up')) { this.index = (this.index + n - 1) % n; sfx('cursor'); }
     if (input.repeat('down')) { this.index = (this.index + 1) % n; sfx('cursor'); }
     const r = this.rows[this.index];
+    if (r.action) {
+      if (input.pressed('confirm')) { input.consume(); sfx('confirm'); r.action(); }
+      if (input.pressed('cancel')) { input.consume('cancel'); sfx('cancel'); return 'close'; }
+      return null;
+    }
     let d = 0;
     if (input.repeat('left')) d = -1;
     if (input.repeat('right') || input.pressed('confirm')) d = 1;
@@ -47,9 +56,11 @@ export class ConfigPanel {
     return null;
   }
   render(ctx, x, y, w) {
-    drawWindow(ctx, x, y, w, this.rows.length * 13 + 14);
+    // Con más de 9 filas se compactan para que la ayuda siga cabiendo en pantalla.
+    const sp = this.rows.length > 9 ? 11 : 13;
+    drawWindow(ctx, x, y, w, this.rows.length * sp + 14);
     this.rows.forEach((r, i) => {
-      const yy = y + 8 + i * 13;
+      const yy = y + 8 + i * sp;
       drawText(ctx, r.label, x + 18, yy, { color: i === this.index ? COLORS.w : '#c0c2d8' });
       const vx = x + w - 104;
       if (r.bar) {
@@ -59,19 +70,32 @@ export class ConfigPanel {
           ctx.fillStyle = '#05050b'; ctx.fillRect(bx, yy, 6, 7);
           ctx.fillStyle = k <= v && k > 0 ? COLORS.g : k <= v ? '#8a7a5a' : '#2a2c44'; ctx.fillRect(bx + 1, yy + 1, 4, 5);
         }
+      } else if (r.action) {
+        drawText(ctx, r.text(), vx, yy, { color: r.color() });
       } else {
         drawText(ctx, '< ' + r.names[r.get()] + ' >', vx, yy, { color: COLORS.g });
       }
     });
-    drawCursor(ctx, x + 6, y + 8 + this.index * 13);
+    drawCursor(ctx, x + 6, y + 8 + this.index * sp);
     const help = this.rows[this.index].help;
     if (help) {
       const lines = wrap(help, w - 20);
-      const hy = y + this.rows.length * 13 + 18;
-      drawWindow(ctx, x, hy, w, lines.length * 11 + 10);
-      lines.forEach((l, i) => drawText(ctx, l, x + 10, hy + 6 + i * 11, { color: '#c8cae0' }));
+      const hy = y + this.rows.length * sp + 16;
+      drawWindow(ctx, x, hy, w, lines.length * 10 + 8);
+      lines.forEach((l, i) => drawText(ctx, l, x + 10, hy + 5 + i * 10, { color: '#c8cae0' }));
     }
   }
+}
+
+// ------------------------------------------------------------------ Nube
+export const CLOUD_TEXT = { off: 'Desactivada', syncing: 'Sincronizando...', ok: 'Al día', offline: 'Sin conexión', denied: 'Clave incorrecta', error: 'Error' };
+export const CLOUD_COLOR = { off: '#7a7c98', syncing: COLORS.b, ok: COLORS.v, offline: COLORS.o, denied: COLORS.r, error: COLORS.r };
+
+function askCloudKey() {
+  // El juego se dibuja en un canvas; para escribir texto se usa el cuadro nativo del navegador.
+  const k = prompt('Clave de sincronización (la misma en todos tus dispositivos).\nDéjala vacía para desconectar.', Cloud.key);
+  input.clear();
+  if (k !== null) Cloud.setKey(k);
 }
 
 // ------------------------------------------------------------------ Ranuras
