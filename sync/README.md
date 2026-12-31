@@ -46,8 +46,32 @@ En la pantalla de título aparece el estado de la nube abajo a la izquierda:
 
 Los ajustes (volumen, velocidad, etc.) no se sincronizan: cada dispositivo tiene los suyos.
 
+## Recuperar una partida
+
+Si dos dispositivos guardan en la misma ranura, por ejemplo jugando los dos sin conexión,
+en cada dispositivo se queda la más reciente. La otra no se borra: pasa a la pestaña
+**Historial** de la hoja. Allí se guardan las 10 últimas de cada ranura. Guardar varias
+veces en el mismo dispositivo no llena el historial: sólo se archiva una partida cuando
+la sustituye la de otro dispositivo.
+
+Para recuperar una:
+
+1. Abre la hoja y ve a la pestaña **Historial**. Las columnas *Guardada* y *Motivo* ayudan
+   a encontrarla: *sustituida* es que otro dispositivo guardó encima; *descartada*, que
+   llegó a la hoja cuando ya había una más reciente.
+2. Haz clic en cualquier celda de su fila.
+3. Menú **Ecos del Alba → Restaurar la partida seleccionada** y confirma.
+   El menú aparece al abrir la hoja; si no lo ves, recárgala.
+
+La partida vuelve a su ranura, la que había pasa al historial, y los dispositivos la
+reciben en su próxima sincronización (al abrir el juego o volver a la pestaña).
+
 ## Si cambias el script
 
 Apps Script sigue sirviendo la versión antigua hasta que la publiques de nuevo:
 **Implementar → Gestionar implementaciones → editar (lápiz) → Versión: Nueva versión → Implementar**.
 Así la URL no cambia. La propiedad `CLAVE` se conserva entre versiones.
+
+Si la versión nueva necesita permisos nuevos (por ejemplo, el menú de la hoja), Google
+vuelve a pedirlos al implementarla o la primera vez que uses el menú: acéptalos igual que
+la primera vez.

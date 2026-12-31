@@ -5,12 +5,20 @@
 //
 // La hoja «Partidas» guarda una fila por ranura:
 //   Ranura | Guardada | savedAt | Datos (JSON de la partida)
+// La hoja «Historial» guarda las partidas que perdieron frente a otra más reciente de otro
+// dispositivo, para poder recuperarlas con el menú Ecos del Alba → Restaurar la partida
+// seleccionada. Sustituir el guardado anterior del mismo dispositivo no se archiva: es avanzar.
+//
+//   Ranura | Guardada | savedAt | Archivada | Motivo | Datos
 //
 // La clave no va en este código: se guarda en Configuración del proyecto → Propiedades
 // del script, con el nombre CLAVE. Así no se pierde al pegar una versión nueva del script.
 
 const HOJA = 'Partidas';
+const HISTORIAL = 'Historial';
 const RANURAS = 3;
+// Copias que se conservan de cada ranura en el historial; las más antiguas se borran.
+const COPIAS = 10;
 // Una celda de Sheets admite 50.000 caracteres como máximo.
 const MAX_DATOS = 50000;
 
@@ -38,17 +46,27 @@ function doGet() {
 }
 
 function hoja() {
+  return obtenerHoja(HOJA, ['Ranura', 'Guardada', 'savedAt', 'Datos'], (h) => {
+    for (let i = 0; i < RANURAS; i++) h.getRange(i + 2, 1).setValue(i + 1);
+  });
+}
+
+function historial() {
+  return obtenerHoja(HISTORIAL, ['Ranura', 'Guardada', 'savedAt', 'Archivada', 'Motivo', 'Datos']);
+}
+
+function obtenerHoja(nombre, cabecera, preparar) {
   const libro = SpreadsheetApp.getActiveSpreadsheet();
-  const h = libro.getSheetByName(HOJA);
+  const h = libro.getSheetByName(nombre);
   if (h) return h;
   // Dos dispositivos pueden llegar a la vez la primera vez: sólo uno debe crearla.
   return conCerrojo(() => {
-    let nueva = libro.getSheetByName(HOJA);
+    let nueva = libro.getSheetByName(nombre);
     if (nueva) return nueva;
-    nueva = libro.insertSheet(HOJA);
-    nueva.getRange(1, 1, 1, 4).setValues([['Ranura', 'Guardada', 'savedAt', 'Datos']]).setFontWeight('bold');
+    nueva = libro.insertSheet(nombre);
+    nueva.getRange(1, 1, 1, cabecera.length).setValues([cabecera]).setFontWeight('bold');
     nueva.setFrozenRows(1);
-    for (let i = 0; i < RANURAS; i++) nueva.getRange(i + 2, 1).setValue(i + 1);
+    if (preparar) preparar(nueva);
     return nueva;
   });
 }
@@ -82,17 +100,93 @@ function guardar(ranura, partida) {
   const datos = JSON.stringify(partida);
   if (datos.length > MAX_DATOS) return { ok: false, error: 'grande' };
 
-  const h = hoja();
+  const h = hoja(), hh = historial();
   // Evita que dos dispositivos escriban a la vez y uno pise al otro.
-  return conCerrojo(() => {
-    const fila = h.getRange(ranura + 2, 1, 1, 4);
-    const actual = Number(fila.getValues()[0][2]) || 0;
-    // Sólo se sobrescribe con una partida más reciente que la guardada.
-    if (partida.savedAt <= actual) return { ok: true, guardada: false, savedAt: actual };
-    fila.setValues([[ranura + 1, new Date(partida.savedAt), partida.savedAt, datos]]);
-    return { ok: true, guardada: true, savedAt: partida.savedAt };
-  });
+  return conCerrojo(() => escribir(h, hh, ranura, partida, datos));
 }
+
+// Gana la partida más reciente; la que pierde se copia al historial. Llamar con el cerrojo.
+function escribir(h, hh, ranura, partida, datos) {
+  const savedAt = partida.savedAt;
+  const fila = h.getRange(ranura + 2, 1, 1, 4);
+  const valores = fila.getValues()[0];
+  const actual = Number(valores[2]) || 0;
+  if (savedAt === actual) return { ok: true, guardada: false, savedAt: actual };
+  if (savedAt < actual) {
+    archivar(hh, ranura, savedAt, datos, 'descartada');
+    return { ok: true, guardada: false, savedAt: actual };
+  }
+  if (valores[3] && !mismoDispositivo(String(valores[3]), partida)) {
+    archivar(hh, ranura, actual, String(valores[3]), 'sustituida');
+  }
+  fila.setValues([[ranura + 1, new Date(savedAt), savedAt, datos]]);
+  return { ok: true, guardada: true, savedAt: savedAt };
+}
+
+// Las partidas sin dispositivo (guardadas con versiones anteriores del juego) se archivan siempre.
+function mismoDispositivo(datosActuales, partida) {
+  if (!partida.device) return false;
+  try { return JSON.parse(datosActuales).device === partida.device; } catch (err) { return false; }
+}
+
+function archivar(hh, ranura, savedAt, datos, motivo) {
+  const n = hh.getLastRow() - 1;
+  const filas = n > 0 ? hh.getRange(2, 1, n, 3).getValues() : [];
+  // La misma partida puede llegar más de una vez (por ejemplo, al reintentar): se guarda una.
+  if (filas.some((f) => Number(f[0]) === ranura + 1 && Number(f[2]) === savedAt)) return;
+  hh.appendRow([ranura + 1, savedAt ? new Date(savedAt) : '', savedAt, new Date(), motivo, datos]);
+
+  // Se conservan las COPIAS últimas de esta ranura; las filas van en orden de llegada.
+  const mias = [];
+  filas.forEach((f, i) => { if (Number(f[0]) === ranura + 1) mias.push(i + 2); });
+  const sobran = mias.length + 1 - COPIAS;
+  for (let k = sobran - 1; k >= 0; k--) hh.deleteRow(mias[k]); // de abajo arriba
+}
+
+// ------------------------------------------------------------------ Recuperar partidas
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('Ecos del Alba')
+    .addItem('Restaurar la partida seleccionada', 'restaurar')
+    .addToUi();
+}
+
+// Devuelve a su ranura la partida de la fila seleccionada en «Historial». La que había en la
+// ranura pasa al historial, y los dispositivos reciben la restaurada al sincronizar.
+function restaurar() {
+  const ui = SpreadsheetApp.getUi();
+  const hojaActiva = SpreadsheetApp.getActiveSheet();
+  const fila = hojaActiva.getActiveRange() ? hojaActiva.getActiveRange().getRow() : 0;
+  if (hojaActiva.getName() !== HISTORIAL || fila < 2) {
+    ui.alert('Selecciona en la hoja «Historial» la fila de la partida que quieres recuperar.');
+    return;
+  }
+  const hh = historial();
+  const valores = hh.getRange(fila, 1, 1, 6).getValues()[0];
+  const ranura = Number(valores[0]) - 1;
+  let partida = null;
+  try { partida = JSON.parse(valores[5]); } catch (err) { /* se avisa abajo */ }
+  if (!Number.isInteger(ranura) || ranura < 0 || ranura >= RANURAS || !esPartida(partida)) {
+    ui.alert('Esa fila no contiene una partida válida.');
+    return;
+  }
+  const respuesta = ui.alert('Restaurar partida',
+    '¿Poner esta partida en la ranura ' + (ranura + 1) + '? La que hay ahora se copiará al historial.',
+    ui.ButtonSet.YES_NO);
+  if (respuesta !== ui.Button.YES) return;
+
+  const h = hoja();
+  conCerrojo(() => {
+    // Tiene que ser más reciente que la actual para ganar en todos los dispositivos.
+    const actual = Number(h.getRange(ranura + 2, 3).getValue()) || 0;
+    partida.savedAt = Math.max(Date.now(), actual + 1);
+    delete partida.device; // así la que había se archiva siempre
+    escribir(h, hh, ranura, partida, JSON.stringify(partida));
+  });
+  ui.alert('Partida restaurada. Los dispositivos la recibirán en su próxima sincronización.');
+}
+
+// ------------------------------------------------------------------
 
 function conCerrojo(fn) {
   const cerrojo = LockService.getScriptLock();
