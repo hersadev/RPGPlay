@@ -45,6 +45,19 @@ export const Saves = {
 // (ver sync/Code.gs). Lo local manda siempre: el juego guarda y carga de localStorage, y
 // la nube sólo se usa para igualar dispositivos. En cada ranura gana la partida más reciente.
 
+/**
+ * Comprueba que una partida bajada de la nube se puede cargar. La hoja admite ediciones a
+ * mano, y una celda con JSON válido pero sin `party` o `location` rompería el juego al cargar.
+ * Son las mismas reglas que `esPartida` en sync/Code.gs.
+ */
+export function isSave(d) {
+  return !!d && typeof d === 'object' && !Array.isArray(d) &&
+    typeof d.savedAt === 'number' && Number.isFinite(d.savedAt) && d.savedAt > 0 &&
+    Array.isArray(d.party) && d.party.length > 0 &&
+    d.party.every((m) => !!m && typeof m === 'object' && typeof m.id === 'string') &&
+    !!d.location && typeof d.location === 'object' && typeof d.location.map === 'string';
+}
+
 /** URL de la aplicación web de Apps Script. Vacía = sincronización desactivada. */
 export const SYNC_URL = 'https://script.google.com/macros/s/AKfycbxgiJgDkKN8P36IM7TBygp5BmVRwwcLhLaseeD6yjPZcdrUdGj9Y8qo7-LXMvg_8A03/exec';
 const TIMEOUT = 15000;
@@ -105,7 +118,7 @@ export const Cloud = {
         const { partidas = {} } = await this.call({ accion: 'leer' });
         const uploads = [];
         for (let i = 0; i < SLOT_COUNT; i++) {
-          const local = Saves.load(i), remote = partidas[i] || null;
+          const local = Saves.load(i), remote = isSave(partidas[i]) ? partidas[i] : null;
           const lt = (local && local.savedAt) || 0, rt = (remote && remote.savedAt) || 0;
           if (rt > lt) { write('slot' + i, remote); changed = true; }
           else if (lt > rt) uploads.push(this.call({ accion: 'guardar', ranura: i, partida: local }));

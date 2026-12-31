@@ -9,9 +9,12 @@ En cada ranura gana la partida guardada más recientemente.
 1. Crea una hoja nueva en [sheets.new](https://sheets.new) y ponle un nombre, por ejemplo *Ecos del Alba – Partidas*.
 2. Menú **Extensiones → Apps Script**.
 3. Borra lo que haya en `Código.gs` y pega el contenido de [`Code.gs`](Code.gs).
-4. Cambia la línea `const CLAVE = 'cambia-esta-clave';` por una clave tuya.
-   **No la subas al repositorio**: sólo debe estar en el script de tu hoja.
-5. Guarda (icono del disquete).
+4. Guarda (icono del disquete).
+5. Pon la clave: en la barra lateral, **Configuración del proyecto** (engranaje) →
+   **Propiedades del script → Añadir propiedad del script**. Propiedad: `CLAVE`;
+   valor: una clave tuya, mejor larga y aleatoria. **Guardar propiedades del script**.
+   La clave no está en el código, así que no se pierde al pegar una versión nueva de
+   `Code.gs` ni acaba en el repositorio. Si falta, el script responde `sin-clave`.
 
 ## 2. Publicarlo como aplicación web
 
@@ -47,4 +50,4 @@ Los ajustes (volumen, velocidad, etc.) no se sincronizan: cada dispositivo tiene
 
 Apps Script sigue sirviendo la versión antigua hasta que la publiques de nuevo:
 **Implementar → Gestionar implementaciones → editar (lápiz) → Versión: Nueva versión → Implementar**.
-Así la URL no cambia.
+Así la URL no cambia. La propiedad `CLAVE` se conserva entre versiones.
