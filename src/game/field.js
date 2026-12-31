@@ -16,6 +16,7 @@ import { Settings } from '../engine/save.js';
 import { EVENTS } from '../data/story.js';
 
 const WALK = 4.6, RUN = 8.2;
+const MP_PER_STEP = 0.01; // fracción del PM máximo que se recupera en cada paso
 const WOLF = {};
 export const DAWN_AMBIENT = { r: 120, g: 70, b: 60, a: 0.14 };
 const OBJECT_CHARS = { T: 'tree', P: 'pine', b: 'bush', R: 'rock', k: 'stump', f: 'fence', L: 'lamp', '|': 'pillar', B: 'balustrade' };
@@ -374,6 +375,8 @@ export class FieldScene {
     p.startMove(d, speed);
     p.p = carry * speed;
     G.steps++;
+    // Andar recupera PM poco a poco: un 1 % del máximo por paso.
+    for (const m of G.party) m.regenMp(MP_PER_STEP);
     return true;
   }
 

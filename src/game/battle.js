@@ -12,6 +12,7 @@ import { G } from './state.js';
 import { Settings } from '../engine/save.js';
 
 const HUD_Y = 128;
+const MP_ON_HIT = 0.3;   // fracción del PM máximo que devuelve perder el 100 % de la vida
 const PARTY_POS = [[252, 64], [264, 88], [276, 112]];
 const ENEMY_LAYOUT = {
   1: [[84, 92]],
@@ -709,6 +710,8 @@ export class BattleScene {
     t.flash = 0.18; t.shake = 0.25;
     this.popup(t, String(dmg), color || (crit ? COLORS.g : COLORS.w), { crit, label: crit ? '¡Crítico!' : weak ? '¡Débil!' : resist ? 'Resiste' : null });
     if (!t.isEnemy && !noLimit) t.limit += (dmg / t.maxHp) * 110;
+    // Recibir daño devuelve PM en proporción: perder toda la vida equivaldría a un 30 % del PM máximo.
+    if (!t.isEnemy && t.hp > 0) t.m.regenMp((dmg / t.maxHp) * MP_ON_HIT);
     if (t.status.sleep && !color) { delete t.status.sleep; }
     if (t.hp <= 0) this.kill(t);
   }

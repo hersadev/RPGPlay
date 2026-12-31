@@ -86,6 +86,19 @@ export class Member {
 
   fullHeal() { this.hp = this.maxHp; this.mp = this.maxMp; this.status = {}; }
 
+  /**
+   * Recupera una fracción del PM máximo. Acumula los decimales para que las
+   * ganancias pequeñas (un paso, un rasguño) acaben sumando un PM entero.
+   */
+  regenMp(fraction) {
+    if (!this.alive || this.mp >= this.maxMp) { this.mpFrac = 0; return 0; }
+    this.mpFrac = (this.mpFrac || 0) + this.maxMp * fraction;
+    const gain = Math.min(this.maxMp - this.mp, Math.floor(this.mpFrac));
+    this.mpFrac -= Math.floor(this.mpFrac);
+    this.mp += gain;
+    return gain;
+  }
+
   toJSON() {
     return { id: this.id, level: this.level, exp: this.exp, hp: this.hp, mp: this.mp, equip: this.equip, status: this.status, limit: this.limit };
   }
