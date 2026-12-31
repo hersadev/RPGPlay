@@ -332,6 +332,93 @@ const HEADS = {
       '...kkSssssSkk...',
     ],
   },
+  // coleta con pañuelo (a = pañuelo)
+  tail: {
+    down: [
+      '.....kkkkkk.....',
+      '...kkhhhhhhkk...',
+      '..khhllhhhhhhk..',
+      '.khlhhhhhhhhhhk.',
+      '.kaaaaaaaaaaaak.',
+      '.khhhhhhhhhhhHk.',
+      '.kHsHssssssHsHk.',
+      '.kHssissssissHk.',
+      '.kHSsessssesSHk.',
+      '..kSssssssssSk..',
+      '...kkSssssSkk...',
+    ],
+    side: [
+      '.....kkkkkk.....',
+      '...kkhhhhhhkk...',
+      '..khllhhhhhhhk..',
+      '.khlhhhhhhhhhhk.',
+      '.kaaaaaaaaaaaakk',
+      '.kshhhhhhhhHkhhk',
+      '.ksisshhhhHk.khk',
+      '.ksesSshhHk..khk',
+      'kSsssssShHk..kHk',
+      '.kkSsssSkk...kk.',
+      '....kkkk........',
+    ],
+    up: [
+      '.....kkkkkk.....',
+      '...kkhhhhhhkk...',
+      '..khhllhhhhhhk..',
+      '.khlhhhhhhhhhhk.',
+      '.kaaaaaaaaaaaak.',
+      '.khhhhhhhhhhhHk.',
+      '.kHhhhhhhhhhhHk.',
+      '.kHHhhhhhhhhHHk.',
+      '.kHHhhhhhhhHHHk.',
+      '..kHHHhhhHHHHk..',
+      '...kkkhhhkkk....',
+      '.....khhhk......',
+      '.....kHHHk......',
+      '......kkk.......',
+    ],
+  },
+  // capucha cerrada: el rostro queda en sombra (a = paño de la capucha)
+  hood: {
+    down: [
+      '.....kkkkkk.....',
+      '...kkaaaaaakk...',
+      '..kaaaaaaaaaak..',
+      '.kaaaaaaaaaaaAk.',
+      '.kaaAkkkkkkAaAk.',
+      '.kaAkSSSSSSkAAk.',
+      '.kaAkSeSSeSkAAk.',
+      '.kaAkSSSSSSkAAk.',
+      '.kaAAkSSSSkAAAk.',
+      '..kaAAkkkkAAAk..',
+      '...kkaaaaaakk...',
+    ],
+    side: [
+      '......kkkkkk....',
+      '....kkaaaaaakk..',
+      '...kaaaaaaaaaak.',
+      '..kaaaaaaaaaaAk.',
+      '.kkkkkaaaaaaaAk.',
+      '.kSSSkAaaaaaAAk.',
+      '.keSSkAaaaaaAAk.',
+      '.kSSSkAaaaaAAAk.',
+      '..kSkAAaaaaAAk..',
+      '...kAAAaaaAAk...',
+      '....kkkkkkkk....',
+    ],
+    up: [
+      '.....kkkkkk.....',
+      '...kkaaaaaakk...',
+      '..kaaaaaaaaaak..',
+      '.kaaaaaaaaaaaAk.',
+      '.kaaaaaaaaaaaAk.',
+      '.kaaaaaaaaaaAAk.',
+      '.kAaaaaaaaaaAAk.',
+      '.kAAaaaaaaaAAAk.',
+      '.kAAAaaaaaAAAAk.',
+      '..kAAAAaaAAAAk..',
+      '...kkAAAAAAkk...',
+    ],
+  },
 };
 
 // ------------------------------------------------------------------ Cuerpos (desde la fila 10)
@@ -531,6 +618,10 @@ export const LOOKS = {
   fisher: { head: 'elder', body: 'tunic', pal: { h: '#bfb8a8', H: '#857f72', w: '#e6e0d2', c: '#4a6b7d', C: '#2f4755', a: '#c9a86b', A: '#8f7547', p: '#3b3548', b: '#2e2a26' } },
   kid: { head: 'spiky', body: 'tunic', pal: { h: '#e0c05a', H: '#a8862e', l: '#fff0a0', c: '#b5524a', C: '#7d3530', a: '#f2e2c0', A: '#c4b08a', p: '#46516b', b: '#4a3020' } },
   gil: { head: 'monk', body: 'tunic', pal: { h: '#3a2a20', H: '#241810', c: '#5d7a3a', C: '#3e5426', a: '#c9a86b', A: '#8f7547', p: '#3f3a2f', b: '#2e2a26' } },
+  yara: { head: 'tail', body: 'tunic', pal: { h: '#2e2a3e', H: '#1c1a28', l: '#4e4a66', s: '#d9a47a', i: '#3a8a5a', a: '#c23a3a', A: '#7a2424', c: '#5a6a3a', C: '#3a4a26', g: '#c9a86b', p: '#3a3040', b: '#3a2a20' } },
+  hooded: { head: 'hood', body: 'robe', pal: { a: '#6a6c78', A: '#45474f', S: '#3a2e2a', s: '#3a2e2a', c: '#62646f', C: '#3f414a', g: '#2c2c34', b: '#2a2420' } },
+  oriol: { head: 'monk', body: 'robe', pal: { h: '#9a9aa6', H: '#62626e', s: '#e0b898', i: '#6a5a8a', c: '#62646f', C: '#3f414a', A: '#2c2c34', g: '#8a8c9e', b: '#2a2420' } },
+  hermit: { head: 'elder', body: 'robe', pal: { h: '#d8d0c0', H: '#9a9080', w: '#ece4d4', c: '#6a4a3a', C: '#4a3226', g: '#c9a86b', A: '#5a4a3a', a: '#8a6a4a', b: '#3a2a20' } },
 };
 
 const cache = new Map();
@@ -648,11 +739,15 @@ const OUTFITS = {
   jubon: { o: '#8a5530', u: '#4e3020', y: '#e8c078', tex: 'studs' },
   tunica_enc: { o: '#34428e', u: '#5a2a8a', y: '#7fe8ff', tex: 'runes' },
   cota: { o: '#a8b0c2', z: '#a8b0c2', u: '#8a2a2a', y: '#d8dce8', tex: 'chain' },
+  chaleco: { o: '#5a6a3a', u: '#8a5a30', y: '#d8c078', tex: 'studs' },
+  abrigo_pieles: { o: '#8a7462', u: '#e8e0d0', y: '#c9a86b', tex: 'studs' },
+  tunica_escarcha: { o: '#4a7aa8', u: '#d8f0ff', y: '#7fe8ff', tex: 'runes' },
+  loriga: { o: '#8a96a8', z: '#8a96a8', u: '#3a5a8a', y: '#d8dce8', tex: 'chain' },
   none: { o: '#cfc4a8', u: '#a08a6a', y: '#a08a6a' },
 };
-const ACCESSORY = { cinta: '#5aa03a', brazal: '#c48a3a', amuleto_jade: '#3ac08a', pluma: '#e8f0ff', anillo_vigor: '#ffd24a' };
+const ACCESSORY = { cinta: '#5aa03a', brazal: '#c48a3a', amuleto_jade: '#3ac08a', pluma: '#e8f0ff', anillo_vigor: '#ffd24a', bufanda: '#c8483a', talisman_velador: '#e2b04a' };
 // Fila de la frente (o de la cinta del sombrero) en cada cabeza del grupo
-const BAND_ROW = { spiky: 5, witch: 5, monk: 4 };
+const BAND_ROW = { spiky: 5, witch: 5, monk: 4, tail: 4 };
 
 /** Aspecto de cada arma: tipo, colores (v hoja, n madera, q gema, f guarnición) y forma. */
 export const WEAPON_LOOKS = {
@@ -664,6 +759,13 @@ export const WEAPON_LOOKS = {
   cetro_lunar: { type: 'staff', pal: { n: '#b8c0d8', q: '#a8e8ff', v: '#eef0fa', f: '#c9963a' }, top: 'moon' },
   maza: { type: 'mace', pal: { n: '#7a5232', v: '#8a909e', f: '#5a4030', q: '#8a909e' }, head: 'round' },
   lucero: { type: 'mace', pal: { n: '#4a3424', v: '#a8b0c0', f: '#c9963a', q: '#ff6a4a' }, head: 'star' },
+  sable_viajero: { type: 'sword', pal: { v: '#d8dce8', n: '#4a2a1a', f: '#c9963a', q: '#d8dce8' }, blade: 11 },
+  hoja_velador: { type: 'sword', pal: { v: '#fff0b8', n: '#3a3050', f: '#e2b04a', q: '#ffffff' }, blade: 12, gem: true },
+  baculo_cristal: { type: 'staff', pal: { n: '#d8e8f0', q: '#9ae8ff', v: '#eef0fa', f: '#8ab0c8' }, top: 'quartz' },
+  maza_runica: { type: 'mace', pal: { n: '#3a3a4a', v: '#8a9ab8', f: '#7fe8ff', q: '#7fe8ff' }, head: 'round' },
+  daga_hueso: { type: 'dagger', pal: { v: '#e8e0c8', n: '#5a3a2a', f: '#8a7a5a', q: '#e8e0c8' }, blade: 4 },
+  daga_acero: { type: 'dagger', pal: { v: '#c8d0dc', n: '#3e2c22', f: '#b08a4a', q: '#4ad0a0' }, blade: 5, gem: true },
+  colmillo_viento: { type: 'dagger', pal: { v: '#b8f0e0', n: '#2a4a4a', f: '#e2b04a', q: '#7fffd0' }, blade: 6, gem: true },
 };
 
 /** Barra de un píxel con contorno; behind = solo pinta donde no hay nada (queda detrás). */
@@ -695,7 +797,12 @@ const MACE_HEADS = {
 
 /** Arma llevada encima en el mapa (no en combate, donde se empuña). */
 function carryWeapon(M, look, dir, bob, type) {
-  if (type === 'sword') {
+  if (type === 'dagger') {
+    // al cinto, en el costado
+    if (dir === 'down') bar(M, 3, 17 + bob, 3, 20 + bob, 'v', true);
+    else if (dir === 'up') bar(M, 12, 17 + bob, 12, 20 + bob, 'n');
+    else bar(M, 10, 17 + bob, 13, 19 + bob, 'n');
+  } else if (type === 'sword') {
     if (dir === 'down') { bar(M, 13, 12 + bob, 14, 9 + bob, 'n', true); bar(M, 12, 12 + bob, 14, 12 + bob, 'f', true); }
     else if (dir === 'up') { bar(M, 5, 19 + bob, 11, 12 + bob, 'n'); bar(M, 12, 11 + bob, 13, 9 + bob, 'N'); bar(M, 10, 11 + bob, 12, 13 + bob, 'f'); }
     else { bar(M, 9, 17 + bob, 14, 21 + bob, 'n'); bar(M, 8, 16 + bob, 8, 16 + bob, 'f'); }
@@ -824,7 +931,7 @@ export const WALK_SEQ = [0, 1, 0, 2];
 // Cuadrículas verticales (punta arriba) pintadas con el mismo render que los personajes.
 
 function weaponRows(wl) {
-  if (wl.type === 'sword') {
+  if (wl.type === 'sword' || wl.type === 'dagger') {
     const rows = ['...k...', wl.flame ? '..kqk..' : '..kjk..'];
     for (let i = 0; i < wl.blade; i++) rows.push(wl.flame && i % 3 === 1 ? '.kjqVk.' : '.kjvVk.');
     rows.push(wl.gem ? 'kffqfFk' : 'kfffffk', '..kNk..', '..knk..', '..kNk..', '..kfk..', '...k...');
@@ -846,7 +953,7 @@ function weaponRows(wl) {
 }
 
 // compatibilidad: tipos genéricos por si llega uno en vez del objeto concreto
-const WEAPON_BY_TYPE = { sword: 'espada_corta', fsword: 'hoja_ascua', staff: 'vara_fresno', mace: 'maza' };
+const WEAPON_BY_TYPE = { sword: 'espada_corta', fsword: 'hoja_ascua', staff: 'vara_fresno', mace: 'maza', dagger: 'daga_hueso' };
 const weaponCache = new Map();
 /** Sprite de un arma concreta (id del objeto) o de un tipo genérico. */
 export function weaponSprite(id) {
@@ -908,6 +1015,8 @@ export function wispSprites(variant = 'shadow') {
   const look = {
     shadow: { body: '#523282', eye: '#ff5f86', glint: '#ffd0dc', dark: '#0d0816' },
     ghost: { body: '#3a74a6', eye: '#bff4ff', glint: '#ffffff', dark: '#08101a' },
+    frost: { body: '#6a9ccc', eye: '#ffffff', glint: '#e8f8ff', dark: '#0a1420' },
+    ruin: { body: '#9a7a3e', eye: '#fff0a0', glint: '#ffffff', dark: '#1a1208' },
   }[variant];
   const rp = ramp(look.body, 6, 3);
   const frames = [0, 1, 2, 3].map((f) => sculpt(14, 16, (S) => {
@@ -964,9 +1073,9 @@ export function bossBody() {
 const X = '#fff'; // color de máscara: en las capas sombreadas solo cuenta la silueta
 
 const ENEMY_ART = {
-  slime(f) {
+  slime(f, tint = null) {
     const sq = [0, 1, 2, 1][f];
-    const body = ramp('#7a4cc0', 6, 3), core = ramp('#4b2386', 6, 3);
+    const body = ramp(tint ? tint.body : '#7a4cc0', 6, 3), core = ramp(tint ? tint.core : '#4b2386', 6, 3);
     return sculpt(46, 34, (S) => {
       const cx = 22, base = 32, rx = 18 + sq, ry = 13 - sq;
       S.layer(body, (P) => {
@@ -1066,9 +1175,9 @@ const ENEMY_ART = {
       });
     });
   },
-  wolf(f, alpha = false, s = 1) {
+  wolf(f, alpha = false, s = 1, tint = null) {
     const br = [0, 1, 1, 0][f];
-    const fur = ramp(alpha ? '#403c66' : '#57548c', 6, 3), mn = ramp(alpha ? '#9690c8' : '#6c68a8', 6, 3);
+    const fur = ramp(tint ? tint.fur : alpha ? '#403c66' : '#57548c', 6, 3), mn = ramp(tint ? tint.mane : alpha ? '#9690c8' : '#6c68a8', 6, 3);
     const q = (v) => v * s;
     const W = Math.round(60 * s), H = Math.round(42 * s);
     return sculpt(W, H, (S) => {
@@ -1116,7 +1225,7 @@ const ENEMY_ART = {
         P.poly([[q(49), y(10)], [q(58), y(14)], [q(59), y(17)], [q(51), y(20)], [q(46), y(19)]], X);
       }, { round: 3, noise: 0.25, rim: true });
       S.flat((P) => {
-        const eye = alpha ? '#ffe45a' : '#ff4a64', u = Math.max(1, Math.round(q(1)));
+        const eye = tint ? tint.eye : alpha ? '#ffe45a' : '#ff4a64', u = Math.max(1, Math.round(q(1)));
         P.r(q(49), y(12), Math.max(2, q(3)), u, eye); P.p(q(50), y(12), '#ffffff');
         P.r(q(45), y(5), u, Math.max(1, q(3)), '#2a1f3a'); P.r(q(49), y(5), u, Math.max(1, q(3)), '#2a1f3a');
         P.r(q(58), y(14), u, Math.max(1, q(2)), '#120c18');
@@ -1133,9 +1242,11 @@ const ENEMY_ART = {
   alpha(f) {
     return ENEMY_ART.wolf(f, true, 1.12);
   },
-  armor(f) {
+  armor(f, tint = null) {
     const gl = [0, 0, 1, 1][f];
-    const steel = ramp('#8e98ae', 6, 3), dark = ramp('#555c70', 6, 3), gold = ramp('#c9963a', 5, 2), red = ramp('#a8323a', 5, 2);
+    const t = tint || {};
+    const steel = ramp(t.steel || '#8e98ae', 6, 3), dark = ramp(t.dark || '#555c70', 6, 3), gold = ramp(t.gold || '#c9963a', 5, 2), red = ramp(t.cape || '#a8323a', 5, 2);
+    const glow = t.glow || ['#7fe8ff', '#e8ffff'];
     return sculpt(46, 60, (S) => {
       // capa por detrás
       S.layer(red, (P) => P.poly([[12, 18], [28, 18], [32, 50], [24, 47], [16, 51], [8, 47]], X), { round: 3, bias: -1 });
@@ -1164,7 +1275,7 @@ const ENEMY_ART = {
         P.r(36, 34, 3, 6, '#5d3a22'); P.r(36, 40, 3, 2, gold[2]);
         // visera y brillo vacío
         P.r(14, 11 + gl, 13, 3, '#0a0e1a');
-        P.r(19, 12 + gl, 6, 1, '#7fe8ff'); P.p(21, 12 + gl, '#e8ffff');
+        P.r(19, 12 + gl, 6, 1, glow[0]); P.p(21, 12 + gl, glow[1]);
         P.r(15, 15 + gl, 11, 1, steel[1]);
         for (let i = 0; i < 4; i++) P.p(16 + i * 3, 16 + gl, '#0a0e1a');
         // penacho
@@ -1174,9 +1285,11 @@ const ENEMY_ART = {
       });
     });
   },
-  ghost(f) {
+  ghost(f, tint = null) {
     const w = [0, 1, 2, 1][f];
-    const body = ramp('#4f94c8', 6, 3), robe = ramp('#3a6c9c', 6, 3);
+    const t = tint || {};
+    const body = ramp(t.body || '#4f94c8', 6, 3), robe = ramp(t.robe || '#3a6c9c', 6, 3);
+    const eye = t.eye || '#bff4ff', face = t.face || ['#0b1828', '#11223a'];
     return sculpt(42, 46, (S) => {
       // cola ondulante
       S.layer(robe, (P) => {
@@ -1192,9 +1305,9 @@ const ENEMY_ART = {
       S.layer(robe, (P) => P.stroke(25, 20, 31, 25, 2.5, 2, X), { round: 2 });
       S.flat((P) => {
         // rostro hundido con llamas frías
-        P.ell(19, 14, 7, 6, '#0b1828');
-        P.ell(19, 15, 6, 4, '#11223a');
-        P.r(16, 12, 2, 3, '#bff4ff'); P.r(21, 12, 2, 3, '#bff4ff'); P.p(16, 12, '#ffffff'); P.p(21, 12, '#ffffff');
+        P.ell(19, 14, 7, 6, face[0]);
+        P.ell(19, 15, 6, 4, face[1]);
+        P.r(16, 12, 2, 3, eye); P.r(21, 12, 2, 3, eye); P.p(16, 12, '#ffffff'); P.p(21, 12, '#ffffff');
         P.r(17, 17, 4, 1, '#5a9ac8');
         // brillos espectrales
         P.r(10, 6, 3, 1, '#dff6ff'); P.p(9, 7, '#dff6ff');
@@ -1247,9 +1360,10 @@ const ENEMY_ART = {
       });
     });
   },
-  shard(f) {
+  shard(f, tint = null) {
     const r = [0, 1, 2, 1][f];
-    const cr = ramp('#7040b8', 6, 3);
+    const cr = ramp(tint ? tint.body : '#7040b8', 6, 3);
+    const core = tint ? tint.core : ['#a01848', '#ff4f86', '#ffc0d8'];
     return sculpt(40, 46, (S) => {
       const cx = 20, top = 1, mid = 19, bot = 44;
       // facetas: cada cara un tono fijo, más clara la que mira a la luz
@@ -1264,7 +1378,7 @@ const ENEMY_ART = {
         P.line(cx, top, cx - 13, mid, cr[5]); P.line(cx, top, cx - 4, mid + 4, cr[5]);
         P.line(cx - 4, mid + 4, cx + 6, mid + 2, cr[4]); P.line(cx - 4, mid + 4, cx, bot, cr[3]);
         // núcleo
-        P.circ(cx, 17 + r, 3.5, '#a01848'); P.circ(cx, 17 + r, 2.5, '#ff4f86'); P.r(cx - 1, 16 + r, 2, 1, '#ffc0d8'); P.p(cx - 1, 15 + r, '#ffffff');
+        P.circ(cx, 17 + r, 3.5, core[0]); P.circ(cx, 17 + r, 2.5, core[1]); P.r(cx - 1, 16 + r, 2, 1, core[2]); P.p(cx - 1, 15 + r, '#ffffff');
       });
       // esquirlas en órbita (delante o detrás según la fase)
       const a = (f / 4) * Math.PI * 2;
@@ -1275,7 +1389,107 @@ const ENEMY_ART = {
       }
     });
   },
+
+  // ---------------------------------------------------------------- Capítulo II
+  frostwolf(f) { return ENEMY_ART.wolf(f, false, 1, { fur: '#7f9cc0', mane: '#dfeefa', eye: '#7fe8ff' }); },
+  frostalpha(f) { return ENEMY_ART.wolf(f, true, 1.2, { fur: '#b8cce4', mane: '#ffffff', eye: '#3ac8ff' }); },
+  iceslime(f) { return ENEMY_ART.slime(f, { body: '#5aa8d8', core: '#2a6a9a' }); },
+  iceshard(f) { return ENEMY_ART.shard(f, { body: '#5aa0d0', core: ['#1a6a9a', '#7fe8ff', '#e0fbff'] }); },
+  velador(f) { return ENEMY_ART.ghost(f, { body: '#c8a050', robe: '#8a6a3a', eye: '#fff0a0', face: ['#2a1a08', '#3a2810'] }); },
+  armor2(f) { return ENEMY_ART.armor(f, { steel: '#a8885a', dark: '#6a5038', gold: '#d8c078', cape: '#3a6a5a', glow: ['#ffd27a', '#fff8e0'] }); },
+  raven(f) {
+    const up = f % 2 === 0;
+    const plum = ramp('#3e3c5c', 6, 3), wing = ramp('#2e2c4a', 6, 3);
+    return sculpt(52, 42, (S) => {
+      const by = 24 + (up ? -1 : 1);
+      // ala del fondo
+      S.layer(wing, (P) => P.poly(up ? [[26, by - 4], [30, by - 18], [36, by - 20], [34, by - 8]] : [[26, by], [32, by + 10], [38, by + 12], [34, by + 2]], X), { round: 2, bias: -1.2 });
+      // cola en abanico
+      S.layer(plum, (P) => P.poly([[16, by - 1], [3, by - 4], [2, by + 1], [5, by + 5], [16, by + 4]], X), { round: 2, noise: 0.4 });
+      // cuerpo y cabeza
+      S.layer(plum, (P) => { P.ell(23, by, 11, 7, X); P.circ(34, by - 6, 6, X); }, { round: 'auto', noise: 0.35, rim: true });
+      // ala delantera
+      S.layer(wing, (P) => P.poly(up
+        ? [[28, by - 3], [20, by - 16], [10, by - 22], [12, by - 14], [6, by - 12], [14, by - 6], [10, by - 2], [22, by + 2]]
+        : [[28, by - 2], [20, by + 6], [8, by + 14], [12, by + 8], [5, by + 8], [14, by + 2], [10, by], [22, by - 3]], X), { round: 2.5, gain: 3, rim: true });
+      S.flat((P) => {
+        P.poly([[39, by - 8], [48, by - 5], [39, by - 3]], '#d8a83a'); P.line(39, by - 5, 46, by - 5, '#8a6420'); P.p(40, by - 8, '#f2d27a');
+        P.r(35, by - 9, 2, 2, '#ff4a4a'); P.p(35, by - 9, '#ffd0d0');
+        P.line(22, by + 7, 21, by + 11, '#d8a83a'); P.line(26, by + 7, 27, by + 11, '#d8a83a');
+        P.r(19, by + 11, 4, 1, '#d8a83a'); P.r(26, by + 11, 4, 1, '#d8a83a');
+        P.p(30, by - 10, '#8a88b8'); P.p(20, by - 4, '#6a68a0');
+      });
+    });
+  },
+  construct(f) {
+    const b = [0, 0, 1, 1][f];
+    const stone = ramp('#8a8272', 6, 3), dark = ramp('#5e584c', 6, 3), moss = ramp('#5a7a4a', 4, 2);
+    return sculpt(44, 50, (S) => {
+      S.layer(dark, (P) => { P.r(12, 36, 7, 12, X); P.r(24, 36, 7, 12, X); P.r(10, 46, 10, 3, X); P.r(23, 46, 10, 3, X); }, { round: 2, noise: 0.5 });
+      S.layer(dark, (P) => { P.r(6, 18 + b, 6, 16, X); P.circ(9, 35 + b, 4, X); }, { round: 2, bias: -0.8, noise: 0.4 });
+      S.layer(stone, (P) => P.poly([[10, 16 + b], [34, 14 + b], [36, 36], [8, 38]], X), { round: 4, noise: 0.6, rim: true, gain: 4 });
+      S.layer(stone, (P) => P.r(15, 4 + b, 14, 11, X), { round: 3, noise: 0.5, rim: true });
+      S.layer(stone, (P) => { P.r(32, 17 + b, 7, 15, X); P.circ(36, 34 + b, 5, X); }, { round: 2.5, noise: 0.5, rim: true });
+      S.layer(moss, (P) => { P.r(15, 4 + b, 6, 2, X); P.r(10, 16 + b, 5, 2, X); P.p(33, 17 + b, X); }, { round: 1, contour: false });
+      S.flat((P) => {
+        P.r(22, 8 + b, 5, 2, '#7fe8ff'); P.p(24, 8 + b, '#ffffff');
+        P.line(18, 22 + b, 22, 26 + b, '#4ab0d0'); P.line(22, 26 + b, 26, 22 + b, '#4ab0d0'); P.p(22, 24 + b, '#bff4ff');
+        P.line(12, 28, 15, 33, stone[1]); P.line(30, 20 + b, 28, 25 + b, stone[1]);
+      });
+    });
+  },
+  /** Torso del Centinela de Ostrael; sus brazos son unidades aparte. */
+  sentinel(f) {
+    const b = [0, 1, 1, 0][f];
+    const stone = ramp('#9a907a', 6, 3), dark = ramp('#6a6252', 6, 3), gold = ramp('#c9963a', 5, 2);
+    return sculpt(84, 82, (S) => {
+      S.layer(dark, (P) => { P.ell(42, 76, 30, 4, X); for (const [x, y, r] of [[18, 72, 5], [64, 71, 6], [30, 70, 4], [54, 73, 4]]) P.circ(x, y, r, X); }, { round: 2, noise: 0.7 });
+      S.layer(stone, (P) => P.poly([[18, 30 + b], [66, 30 + b], [60, 68], [24, 68]], X), { round: 7, noise: 0.5, rim: true, gain: 4.4 });
+      S.layer(stone, (P) => { P.ell(16, 32 + b, 10, 8, X); P.ell(68, 32 + b, 10, 8, X); }, { round: 'auto', noise: 0.5, rim: true, gain: 4.6 });
+      S.layer(gold, (P) => P.r(23, 60, 38, 4, X), { round: 1 });
+      S.layer(gold, (P) => {
+        for (let i = 0; i < 7; i++) {
+          const a = Math.PI + (i / 6) * Math.PI, x = 42 + Math.cos(a) * 16, y = 18 + b + Math.sin(a) * 14;
+          P.poly([[42 + Math.cos(a) * 8, 18 + b + Math.sin(a) * 7], [x - 2, y], [x + 2, y]], X);
+        }
+      }, { round: 1, bias: 0.5 });
+      S.layer(stone, (P) => { P.r(32, 10 + b, 20, 18, X); P.r(30, 14 + b, 24, 10, X); }, { round: 4, noise: 0.4, rim: true, gain: 4.4 });
+      S.flat((P) => {
+        P.r(35, 17 + b, 5, 2, '#1a1410'); P.r(44, 17 + b, 5, 2, '#1a1410');
+        P.r(36, 17 + b, 3, 1, '#7fe8ff'); P.r(45, 17 + b, 3, 1, '#7fe8ff');
+        P.r(38, 23 + b, 8, 1, '#3a3428');
+        for (const [x, y] of [[28, 38], [56, 40], [30, 52], [54, 54]]) { P.line(x, y + b, x + 3, y + 3 + b, '#4ab0d0'); P.line(x + 3, y + 3 + b, x, y + 6 + b, '#4ab0d0'); }
+        P.circ(42, 45 + b, 8, '#3a2e1e'); P.circ(42, 45 + b, 7, gold[1]); P.circ(42, 45 + b, 5, '#2a6a8a');
+        P.circ(42, 45 + b, 3, '#7fe8ff'); P.p(40, 43 + b, '#ffffff');
+        P.line(24, 36, 30, 44, stone[1]); P.line(58, 34, 54, 42, stone[1]); P.line(34, 60, 38, 66, stone[1]);
+      });
+    });
+  },
+  fist(f) {
+    const b = [0, 1, 2, 1][f];
+    const stone = ramp('#958b76', 6, 3), dark = ramp('#635c4e', 6, 3);
+    return sculpt(42, 44, (S) => {
+      S.layer(dark, (P) => P.stroke(8, 6 + b, 18, 22 + b, 6, 7, X), { round: 3, noise: 0.5, rim: true });
+      S.layer(stone, (P) => { P.r(14, 20 + b, 20, 16, X); P.r(16, 18 + b, 16, 2, X); }, { round: 4, noise: 0.45, rim: true, gain: 4.4 });
+      S.layer(stone, (P) => P.r(30, 22 + b, 6, 9, X), { round: 2, noise: 0.4 });
+      S.flat((P) => {
+        for (let i = 0; i < 4; i++) P.r(16 + i * 4, 21 + b, 1, 8, stone[1]);
+        P.line(8, 10 + b, 12, 14 + b, '#4ab0d0'); P.line(12, 14 + b, 9, 18 + b, '#4ab0d0');
+        P.p(22, 30 + b, '#7fe8ff');
+        P.r(11, 16 + b, 10, 2, '#c9963a'); P.r(11, 16 + b, 10, 1, '#f2d27a');
+      });
+    });
+  },
 };
+
+/** Lobos de escarcha a escala de mapa (los que acompañan a Garra Blanca). */
+export function frostWolfFieldFrames() {
+  if (!cache.has('frostwolf:field')) cache.set('frostwolf:field', [0, 1, 2, 3].map((f) => ENEMY_ART.wolf(f, false, 0.68, { fur: '#7f9cc0', mane: '#dfeefa', eye: '#7fe8ff' })));
+  return cache.get('frostwolf:field');
+}
+
+/** Un fotograma de enemigo de combate, para cinemáticas en el mapa. */
+export function enemyStill(sprite, f = 0) { return enemyFrames(sprite)[f % 4]; }
 
 /** Lobo a escala de mapa (los lobos que acechan en el bosque). */
 export function wolfFieldFrames() {

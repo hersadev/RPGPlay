@@ -126,6 +126,7 @@ let seascape = null;
 const getSeascape = () => (seascape ||= new Seascape());
 
 // ------------------------------------------------------------------ Título
+const CHAPTERS = { 1: 'Capítulo I  ·  La Llama Dormida', 2: 'Capítulo II  ·  Las Ruinas de Ostrael' };
 const TX = 124; // eje del bloque de título (el faro ocupa la derecha)
 export class TitleScene {
   constructor(game) {
@@ -147,6 +148,10 @@ export class TitleScene {
     if (Saves.any()) items.push({ label: 'Cargar partida', value: 'load' });
     items.push({ label: 'Configuración', value: 'config' });
     this.menu = new ListMenu(items, { rows: items.length });
+    // El subtítulo sigue al capítulo más avanzado de las partidas guardadas.
+    let ch = 1;
+    for (let i = 0; i < Saves.count; i++) { const d = Saves.load(i); if (d && d.flags && d.flags.ch2) ch = 2; }
+    this.subtitle = CHAPTERS[ch];
     // Si «Continuar» acaba de aparecer (llegó una partida de la nube), se selecciona.
     const i = items.findIndex((it) => it.value === (keep && keep !== 'new' ? keep : 'continue'));
     if (i >= 0) this.menu.index = i;
@@ -208,7 +213,7 @@ export class TitleScene {
     const ty = 26 + Math.round((1 - intro) * 8);
     ctx.globalAlpha = intro;
     drawOutlined(ctx, 'ECOS DEL ALBA', TX, ty, '#ffd27a', '#2a1408', 3, 'center');
-    drawOutlined(ctx, 'Capítulo I  ·  La Llama Dormida', TX, ty + 36, '#d8d4f0', '#0b0a18', 1, 'center');
+    drawOutlined(ctx, this.subtitle, TX, ty + 36, '#d8d4f0', '#0b0a18', 1, 'center');
     ctx.globalAlpha = 1;
 
     if (this.mode === 'press') {
@@ -322,10 +327,41 @@ export class GameOverScene {
   }
 }
 
+// ------------------------------------------------------------------ Portada de capítulo
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
+
+/** Rótulo a pantalla completa al empezar un capítulo. Se quita solo o con una pulsación. */
+export class ChapterScene {
+  constructor(game, n, title) {
+    this.game = game; this.n = n; this.title = title; this.t = 0; this.out = 0;
+  }
+  update(dt) {
+    this.t += dt;
+    if (this.out) { this.out += dt; if (this.out > 0.8) this.game.pop(); return; }
+    if ((this.t > 1.5 && input.pressed('confirm')) || this.t > 5) { input.consume(); this.out = 0.001; }
+  }
+  render(ctx) {
+    ctx.fillStyle = '#05050c'; ctx.fillRect(0, 0, W, H);
+    drawStars(ctx, this.t, 0.5);
+    const a = clamp(Math.min(this.t / 1.2, 1 - this.out / 0.8), 0, 1);
+    ctx.globalAlpha = a;
+    drawOutlined(ctx, `Capítulo ${ROMAN[this.n] || this.n}`, W / 2, 62, '#d8d4f0', '#0b0a18', 1, 'center');
+    ctx.globalAlpha = clamp(Math.min((this.t - 0.6) / 1.2, 1 - this.out / 0.8), 0, 1);
+    drawOutlined(ctx, this.title, W / 2, 80, '#ffd27a', '#2a1408', 2, 'center');
+    ctx.globalAlpha = 1;
+  }
+}
+
 // ------------------------------------------------------------------ Fin del capítulo
+/**
+ * opts: chapter (número), next (título del siguiente), location (dónde se guarda la partida
+ * completada) y then ('title' vuelve al título; 'continue' sigue jugando el siguiente capítulo).
+ */
 export class EndingScene {
-  constructor(game) {
+  constructor(game, opts = {}) {
     this.game = game; this.t = 0; this.mode = 'show';
+    this.opts = { chapter: 1, next: 'Las Ruinas de Ostrael', location: { map: 'cima', x: 8, y: 7, dir: 'down' }, then: 'continue', ...opts };
+    G.location = { ...this.opts.location };
     Music.play('dawn');
     this.stats = [
       ['Tiempo de juego', fmtTime(G.playTime)],
@@ -344,11 +380,12 @@ export class EndingScene {
       const r = this.slots.update();
       if (!r) return;
       if (r.action === 'pick') {
-        G.location = { map: 'cima', x: 8, y: 7, dir: 'down' };
+        G.location = { ...this.opts.location };
         Saves.save(r.slot, G.serialize());
         sfx('save');
       }
-      this.game.toTitle();
+      if (this.opts.then === 'continue') this.game.continueStory();
+      else this.game.toTitle();
     }
   }
   render(ctx) {
@@ -356,15 +393,15 @@ export class EndingScene {
     ctx.fillStyle = 'rgba(8,6,20,0.35)'; ctx.fillRect(0, 0, W, H);
     const a = (d) => clamp((this.t - d) / 1.2, 0, 1);
     ctx.globalAlpha = a(0.5);
-    drawOutlined(ctx, 'Fin del Capítulo I', W / 2, 14, '#ffe2a0', '#2a1408', 2, 'center');
+    drawOutlined(ctx, `Fin del Capítulo ${ROMAN[this.opts.chapter]}`, W / 2, 14, '#ffe2a0', '#2a1408', 2, 'center');
     ctx.globalAlpha = a(1.5);
     this.stats.forEach(([k, v], i) => {
       drawText(ctx, k, 92, 46 + i * 12, { color: '#e8e4f8' });
       drawText(ctx, v, W - 92, 46 + i * 12, { align: 'right', color: COLORS.g });
     });
     ctx.globalAlpha = a(3);
-    drawOutlined(ctx, 'Continuará en el Capítulo II:', W / 2, 116, '#d8d4f0', '#0b0a18', 1, 'center');
-    drawOutlined(ctx, 'Las Ruinas de Ostrael', W / 2, 128, '#ffd27a', '#2a1408', 1, 'center');
+    drawOutlined(ctx, `${this.opts.then === 'continue' ? 'A continuación, el' : 'Continuará en el'} Capítulo ${ROMAN[this.opts.chapter + 1]}:`, W / 2, 116, '#d8d4f0', '#0b0a18', 1, 'center');
+    drawOutlined(ctx, this.opts.next, W / 2, 128, '#ffd27a', '#2a1408', 1, 'center');
     ctx.globalAlpha = 1;
     if (this.mode === 'show' && this.t > 5 && Math.floor(this.t * 1.6) % 2 === 0) drawOutlined(ctx, `${input.label('confirm')}: continuar`, W / 2, 160, '#ffffff', '#0b0a18', 1, 'center');
     if (this.mode === 'save') {

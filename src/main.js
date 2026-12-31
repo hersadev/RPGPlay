@@ -163,6 +163,17 @@ class Game {
     }, { out: 0.7, in: 0.6 });
   }
 
+  /** Tras el final de un capítulo, se sigue jugando desde donde quedó la partida. */
+  continueStory() {
+    this.fadeTo(() => {
+      const f = new FieldScene(this);
+      const L = G.location;
+      f.load(L.map, L.x, L.y, L.dir);
+      this.replaceAll(f);
+      this.lastBattle = null;
+    }, { out: 0.8, in: 0.6 });
+  }
+
   // ---------------------------------------------------------------- pantalla
   resize() {
     const body = document.body, touch = body.classList.contains('touch');

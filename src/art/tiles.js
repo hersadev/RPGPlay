@@ -22,6 +22,24 @@ export const PALETTES = {
     p1: '#173f34', p2: '#215443', p3: '#2f6b52', p4: '#4a8a66',
     cliff1: '#646673', cliff2: '#454652', cliff3: '#868895',
   },
+  snow: {
+    g1: '#d6e0ea', g2: '#bac8d8', g3: '#eaf0f8', g4: '#ffffff',
+    d1: '#a6988a', d2: '#8a7d70', d3: '#c0b4a6', d4: '#6c6156',
+    w1: '#5a86ac', w2: '#6c9cc2', w3: '#aad2ee', w4: '#ecf8ff',
+    c1: '#5e7a80', c2: '#7f9ca2', c3: '#cfe0ea', c4: '#ffffff',
+    t1: '#5a4a3e', t2: '#3d3028', t3: '#7a6a5a',
+    p1: '#24423f', p2: '#335a55', p3: '#dce8f0', p4: '#ffffff',
+    cliff1: '#8a8e9e', cliff2: '#5a5e6e', cliff3: '#b4b8c8',
+  },
+  ruins: {
+    g1: '#66744c', g2: '#53603d', g3: '#7c8a5a', g4: '#98a672',
+    d1: '#988a72', d2: '#7c6f5a', d3: '#b2a488', d4: '#5c5242',
+    w1: '#2c4a5a', w2: '#3a5e70', w3: '#7aa8c0', w4: '#cfe6f0',
+    c1: '#45412f', c2: '#5a5440', c3: '#766c50', c4: '#928662',
+    t1: '#5a4a3a', t2: '#3a2e24', t3: '#7a6450',
+    p1: '#26342c', p2: '#33463a', p3: '#46604c', p4: '#62806a',
+    cliff1: '#6a6658', cliff2: '#4a4638', cliff3: '#8a8674',
+  },
 };
 
 // ------------------------------------------------------------------ Terreno
@@ -43,7 +61,7 @@ export function drawGround(g, map, x, y, frame) {
     case '~': water(P, ox, oy, x, y, pal, n, frame); break;
     case '=': bridge(P, ox, oy, x, y, pal, n, frame); break;
     case '_': wood(P, ox, oy, x, y); break;
-    case 'o': stone(P, ox, oy, x, y, map.palette === 'top'); break;
+    case 'o': stone(P, ox, oy, x, y, map.palette === 'top' || map.palette === 'crypt'); break;
     case 'r': rug(P, ox, oy, x, y, n); break;
     case 'W': wall(P, ox, oy, x, y, n, map.wallStyle); break;
     case 'n': sky(P, ox, oy, x, y); break;
@@ -813,6 +831,115 @@ function sparkle(f) {
   });
 }
 
+
+// ------------------------------------------------------------------ Capítulo II
+
+/** Espejo giratorio sobre un zócalo. state 0 = «/», 1 = «\». */
+function mirror(state) {
+  return finish(paint(16, 28, (P) => {
+    P.r(2, 20, 12, 7, '#5d6072'); P.r(2, 20, 12, 1, '#8a8ea0'); P.r(2, 26, 12, 1, '#3a3c4a');
+    P.r(3, 15, 2, 6, '#7a5a2a'); P.r(11, 15, 2, 6, '#7a5a2a');
+    const [x0, y0, x1, y1] = state ? [2, 4, 13, 17] : [2, 17, 13, 4];
+    P.stroke(x0, y0, x1, y1, 2.2, 2.2, '#9a7a3a');
+    P.stroke(x0, y0, x1, y1, 1.2, 1.2, '#d8e4f0');
+    P.line(x0 + (state ? 2 : 2), y0 + (state ? 1 : -1), x1 - 3, y1 + (state ? -2 : 2), '#ffffff');
+  }));
+}
+
+function pedestal(lit, f) {
+  return finish(paint(16, 26, (P) => {
+    P.r(3, 12, 10, 12, '#6a6d80'); P.r(4, 12, 3, 12, '#8a8da0'); P.r(11, 12, 2, 12, '#44465a');
+    P.r(1, 22, 14, 4, '#55586a'); P.r(1, 22, 14, 1, '#8a8ea0');
+    P.r(2, 9, 12, 3, '#9a7a3a'); P.r(2, 9, 12, 1, '#d8b060');
+    if (lit) {
+      const h = [0, 1, 0, -1][f];
+      P.r(5, 2, 6, 7, '#3a3a48'); P.r(6, 3, 4, 5, '#fff0a0'); P.r(7, 3 + Math.max(0, h), 2, 3, '#ffffff');
+      P.r(6, 0, 4, 2, '#4a4a5c'); P.r(4, 8, 8, 1, '#9ae8ff');
+    } else {
+      P.ell(8, 9, 4, 1, '#2a2a36');
+    }
+  }));
+}
+
+function sunCrystal(lit, f) {
+  return finish(paint(16, 32, (P) => {
+    P.r(3, 24, 10, 7, '#5d6072'); P.r(3, 24, 10, 1, '#8a8ea0');
+    P.r(5, 20, 6, 4, '#9a7a3a'); P.r(5, 20, 6, 1, '#d8b060');
+    const g = lit ? [['#ffd56b', '#fff2b0', '#ffffff'], ['#ffcf6b', '#ffe9a0', '#ffffff']][f % 2] : ['#3a4458', '#5a6a86', '#8a9ab8'];
+    P.poly([[8, 1], [13, 10], [8, 21], [3, 10]], g[0]);
+    P.poly([[8, 1], [8, 21], [3, 10]], g[1]);
+    P.line(8, 3, 5, 10, g[2]);
+  }));
+}
+
+function sealDoor() {
+  return finish(paint(48, 40, (P) => {
+    P.r(0, 0, 48, 40, '#4d4f5e');
+    for (let y = 0; y < 40; y += 8) P.r(0, y, 48, 1, '#3a3c4a');
+    P.r(23, 0, 2, 40, '#2c2c38');
+    P.r(0, 0, 48, 2, '#767a90'); P.r(0, 38, 48, 2, '#2a2834');
+    // sol grabado
+    P.circ(24, 18, 9, '#9a7a3a'); P.circ(24, 18, 7, '#6a5a3a'); P.circ(24, 18, 4, '#c9963a');
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; P.line(24 + Math.cos(a) * 10, 18 + Math.sin(a) * 10, 24 + Math.cos(a) * 13, 18 + Math.sin(a) * 13, '#9a7a3a'); }
+  }));
+}
+
+const MURALS = [
+  // 0: farolillos alrededor de una sombra encadenada
+  (P) => { P.circ(16, 7, 4, '#2a2a36'); for (const x of [4, 9, 23, 28]) { P.r(x, 4, 2, 7, '#8a8ea0'); P.p(x, 3, '#ffd56b'); } P.line(10, 7, 12, 7, '#6a6d80'); P.line(20, 7, 22, 7, '#6a6d80'); },
+  // 1: una gema sostenida por manos sobre un pueblo arrodillado
+  (P) => { P.poly([[16, 1], [19, 5], [16, 9], [13, 5]], '#c9963a'); P.r(11, 6, 3, 2, '#8a8ea0'); P.r(19, 6, 3, 2, '#8a8ea0'); for (let x = 3; x < 30; x += 4) P.r(x, 10, 2, 3, '#6a6d80'); },
+  // 2: un sol naciente sobre el mar
+  (P) => { P.circ(16, 10, 5, '#c9963a'); P.r(2, 10, 28, 4, '#3a3c4a'); for (let i = 0; i < 5; i++) P.line(16, 10, 6 + i * 5, 1, '#9a7a3a'); },
+  // 3: figuras que entran en una torre y no salen
+  (P) => { P.r(13, 1, 6, 12, '#6a6d80'); P.r(15, 9, 2, 4, '#2a2a36'); for (const x of [3, 7, 23, 27]) { P.r(x, 7, 2, 6, '#8a8ea0'); P.p(x, 6, '#8a8ea0'); } },
+];
+function mural(scene) {
+  return paint(32, 15, (P) => {
+    P.r(0, 0, 32, 15, '#3a3c4a'); P.r(1, 1, 30, 13, '#555868');
+    MURALS[scene % MURALS.length](P);
+    P.r(0, 0, 32, 1, '#767a90'); P.r(0, 14, 32, 1, '#2a2834');
+  });
+}
+
+function statue() {
+  return finish(paint(18, 38, (P) => {
+    P.r(2, 30, 14, 8, '#5d6072'); P.r(2, 30, 14, 1, '#8a8ea0');
+    P.poly([[5, 30], [13, 30], [12, 14], [6, 14]], '#7a7d8e');
+    P.r(6, 14, 2, 16, '#9a9dae');
+    P.circ(9, 10, 4, '#7a7d8e'); P.circ(8, 9, 2, '#9a9dae');
+    P.poly([[4, 10], [9, 3], [14, 10]], '#6a6d80');
+    P.line(13, 16, 16, 20, '#7a7d8e'); P.r(14, 20, 4, 5, '#6a6d80'); P.r(15, 21, 2, 3, '#3a3c4a');
+  }));
+}
+
+function brokenPillar() {
+  return finish(paint(16, 22, (P) => {
+    P.r(3, 6, 10, 13, '#585a6a'); P.r(4, 6, 3, 13, '#70738a'); P.r(11, 6, 2, 13, '#44465a');
+    P.poly([[3, 6], [6, 2], [9, 5], [11, 1], [13, 6]], '#585a6a');
+    P.r(2, 18, 12, 3, '#6a6d80'); P.r(1, 20, 14, 2, '#44465a');
+    P.r(13, 17, 3, 2, '#5d6072');
+  }));
+}
+
+function campfire(f) {
+  return finish(paint(16, 16, (P) => {
+    P.line(2, 14, 13, 10, '#5d3e26'); P.line(3, 10, 14, 14, '#6b4628');
+    for (const [x, y] of [[1, 13], [14, 13], [8, 15], [4, 15], [11, 15]]) P.r(x, y, 2, 1, '#6d6a72');
+    const h = [0, 1, 2, 1][f];
+    P.r(5, 7 + h, 6, 6 - h, '#ff7a2a'); P.r(6, 4 + h, 4, 6, '#ffb347'); P.r(7, 2 + (h % 2), 2, 5, '#ffd56b'); P.p(7, 8, '#fff2b0');
+  }));
+}
+
+function altar() {
+  return finish(paint(48, 24, (P) => {
+    P.r(2, 8, 44, 16, '#5d6072'); P.r(2, 8, 44, 2, '#8a8ea0'); P.r(2, 22, 44, 2, '#3a3c4a');
+    P.r(4, 6, 40, 3, '#6a6d80'); P.r(4, 6, 40, 1, '#9a9dae');
+    for (let x = 6; x < 44; x += 8) P.r(x, 12, 4, 8, '#4d4f5e');
+    P.ell(24, 6, 5, 2, '#2a2a36'); P.ell(24, 6, 3, 1, '#3a2030');
+  }));
+}
+
 /** Catálogo de objetos: devuelve { frames, ox, oy, light? } para dibujar en (tx*16+ox, ty*16+oy). */
 export function objectArt(type, opts = {}) {
   const pal = PALETTES[opts.palette || 'village'];
@@ -835,6 +962,7 @@ export function objectArt(type, opts = {}) {
           blue: ['#3f5a8a', '#354e7a', '#24365a', '#5a78a8'],
           green: ['#4a7a4a', '#3f6b3f', '#2a4a2a', '#6a9a5a'],
           brown: ['#8a5a3a', '#7a4e30', '#553420', '#a8744a'],
+          snow: ['#e6eef6', '#d0dae6', '#a4b0c2', '#ffffff'],
         };
         const { img, lights } = house(opts.w, opts.h, opts.door, roofs[opts.roof || 'red'], ['#e6d6b8', '#cdbb9a']);
         return { frames: [img], ox: -5, oy: opts.h * 16 - img.height + 1, w: opts.w, h: opts.h, lights: lights.map(([x, y]) => ({ x: x - 5, y: y + opts.h * 16 - img.height + 1, r: 30, c: [255, 200, 120], i: 0.8 })) };
@@ -868,6 +996,17 @@ export function objectArt(type, opts = {}) {
     case 'herbs': return cached('herbs', () => ({ frames: [herbs()], ox: -1, oy: 0 }));
     case 'cauldron': return cached('cauldron', () => ({ frames: [0, 1, 2].map(cauldron), ox: -1, oy: -4, fps: 4 }));
     case 'hat': return cached('hat', () => ({ frames: [hat()], ox: -1, oy: 4, solid: false }));
+    case 'mirror': return cached(`mirror:${opts.state ? 1 : 0}`, () => ({ frames: [mirror(opts.state ? 1 : 0)], ox: -1, oy: -14 }));
+    case 'pedestal': return cached(`pedestal:${!!opts.lit}`, () => ({ frames: opts.lit ? [0, 1, 2, 3].map((f) => pedestal(true, f)) : [pedestal(false, 0)], ox: -1, oy: -12, fps: 6,
+      light: opts.lit ? { x: 8, y: -6, r: 56, c: [255, 220, 150], i: 1, flicker: true } : null }));
+    case 'sunCrystal': return cached(`sunc:${!!opts.lit}`, () => ({ frames: opts.lit ? [0, 1].map((f) => sunCrystal(true, f)) : [sunCrystal(false, 0)], ox: -1, oy: -18, fps: 4,
+      light: opts.lit ? { x: 8, y: -6, r: 70, c: [255, 210, 120], i: 1.1, flicker: true } : { x: 8, y: -6, r: 18, c: [120, 150, 220], i: 0.4 } }));
+    case 'sealDoor': return cached('sealDoor', () => ({ frames: [sealDoor()], ox: -1, oy: -26, w: 3, h: 1 }));
+    case 'mural': return cached(`mural:${opts.scene || 0}`, () => ({ frames: [mural(opts.scene || 0)], ox: 0, oy: 0, ground: true, solid: false, w: 2, h: 1 }));
+    case 'statue': return cached('statue', () => ({ frames: [statue()], ox: -2, oy: -24 }));
+    case 'brokenPillar': return cached('brokenPillar', () => ({ frames: [brokenPillar()], ox: -1, oy: -8 }));
+    case 'campfire': return cached('campfire', () => ({ frames: [0, 1, 2, 3].map(campfire), ox: -1, oy: -2, fps: 8, light: { x: 8, y: 6, r: 70, c: [255, 150, 70], i: 1, flicker: true } }));
+    case 'altar': return cached('altar', () => ({ frames: [altar()], ox: -1, oy: -10, w: 3, h: 1 }));
     case 'sparkle': return cached('sparkle', () => ({ frames: [0, 1, 2, 3].map(sparkle), ox: 4, oy: 4, fps: 6, solid: false }));
     default: return null;
   }

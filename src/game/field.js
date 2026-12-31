@@ -9,7 +9,7 @@ import { drawText, drawOutlined, measure, COLORS } from '../engine/font.js';
 import { MAPS } from '../data/maps.js';
 import { ITEMS, FORMATIONS } from '../data/db.js';
 import { drawGround, objectArt, PALETTES } from '../art/tiles.js';
-import { charSprites, memberSprites, catSprites, wispSprites, wolfFieldFrames, WALK_SEQ } from '../art/sprites.js';
+import { charSprites, memberSprites, catSprites, wispSprites, wolfFieldFrames, frostWolfFieldFrames, WALK_SEQ } from '../art/sprites.js';
 import { Dialogue, Choice, Toast, drawWindow } from './ui.js';
 import { G } from './state.js';
 import { Settings } from '../engine/save.js';
@@ -18,7 +18,15 @@ import { EVENTS } from '../data/story.js';
 const WALK = 4.6, RUN = 8.2;
 const MP_PER_STEP = 0.01; // fracción del PM máximo que se recupera en cada paso
 const WOLF = {};
+const isWolf = (look) => look === 'wolfnpc' || look === 'frostwolfnpc';
 export const DAWN_AMBIENT = { r: 120, g: 70, b: 60, a: 0.14 };
+// Haz de luz: cómo lo desvía cada espejo. 0 = «/», 1 = «\».
+const REFLECT = [
+  { right: 'up', up: 'right', left: 'down', down: 'left' },
+  { right: 'down', down: 'right', left: 'up', up: 'left' },
+];
+const ENEMY_GLOW = { ghost: [120, 200, 255], frost: [170, 220, 255], ruin: [255, 210, 130] };
+const mirrorState = (o) => (G.flags['mirror:' + o.id] ?? o.init ?? 0) ? 1 : 0;
 const OBJECT_CHARS = { T: 'tree', P: 'pine', b: 'bush', R: 'rock', k: 'stump', f: 'fence', L: 'lamp', '|': 'pillar', B: 'balustrade' };
 const SOLID_GROUND = new Set(['~', 'W', 'x', 'n', 'c']);
 
@@ -78,8 +86,9 @@ class GameMap {
   art(o) {
     const opts = { palette: this.palette, variant: o.variant, mask: o.mask, w: o.w, h: o.h, door: o.door, roof: o.roof };
     if (o.type === 'chest') opts.open = G.flag('chest:' + o.chest.id);
-    if (o.type === 'brazier') opts.lit = G.flag(o.lit);
-    if (o.type === 'greatLamp') opts.lit = G.flag(o.lit);
+    if (o.lit) opts.lit = G.flag(o.lit);
+    if (o.type === 'mirror') opts.state = mirrorState(o);
+    if (o.type === 'mural') opts.scene = o.scene;
     return objectArt(o.type, opts);
   }
 
@@ -109,6 +118,24 @@ class GameMap {
   isSolid(x, y) {
     if (x < 0 || y < 0 || x >= this.w || y >= this.h) return true;
     return this.solid[y * this.w + x] === 1;
+  }
+
+  mirrorAt(x, y) { return this.objects.find((o) => o.type === 'mirror' && o.x === x && o.y === y && !this.hidden(o)); }
+
+  /** Recorre un haz de luz desde su fuente; devuelve los puntos de giro y si alcanza el cristal. */
+  traceBeam(b) {
+    let x = b.source.x, y = b.source.y, d = b.source.dir;
+    const pts = [[x, y]];
+    let hit = false;
+    for (let i = 0; i < 400; i++) {
+      const [dx, dy] = DIRS[d];
+      x += dx; y += dy;
+      if (x === b.target.x && y === b.target.y) { pts.push([x, y]); hit = true; break; }
+      const m = this.mirrorAt(x, y);
+      if (m) { pts.push([x, y]); d = REFLECT[mirrorState(m)][d]; continue; }
+      if (this.isSolid(x, y)) { pts.push([x - dx * 0.5, y - dy * 0.5]); break; }
+    }
+    return { pts, hit };
   }
 
   renderGround() {
@@ -179,14 +206,17 @@ class Actor {
 
   sprite() {
     if (this.look === 'cat') { const s = catSprites(); return s[this.dir][this.moving ? Math.floor(this.anim) % 2 : 0]; }
-    if (this.look === 'wolfnpc') {
-      if (!WOLF.right) { WOLF.right = wolfFieldFrames(); WOLF.left = WOLF.right.map((c) => flipH(c)); }
-      return WOLF[this.dir === 'left' ? 'left' : 'right'][Math.floor(performance.now() / 180) % WOLF.right.length];
+    if (isWolf(this.look)) {
+      const k = this.look;
+      if (!WOLF[k]) { const r = k === 'wolfnpc' ? wolfFieldFrames() : frostWolfFieldFrames(); WOLF[k] = { right: r, left: r.map((c) => flipH(c)) }; }
+      const set = WOLF[k];
+      return set[this.dir === 'left' ? 'left' : 'right'][Math.floor(performance.now() / 180) % set.right.length];
     }
     // el protagonista y quienes le siguen llevan su equipo a la vista
     const m = (this.id === 'player' || this.id.startsWith('f:')) && G.party.find((p) => p.id === this.look);
     const s = m ? memberSprites(m) : charSprites(this.look);
     if (this.ko) return s.ko;
+    if (this.still) return s[this.still][0];
     return s[this.dir === 'up' ? 'up' : this.dir === 'down' ? 'down' : this.dir][this.frame];
   }
 }
@@ -259,7 +289,8 @@ export class FieldScene {
       .map((n) => new Actor(n));
     this.enemies = (def.enemies || []).map((e, i) => new EnemySymbol(e, i, e.kind)).filter((e) => !this.defeated.has(e.i));
     this.particles = [];
-    this.ambientOverride = mapId === 'cima' && G.flag('dawn') ? { ...DAWN_AMBIENT } : null;
+    // Tras el Capítulo I vuelve a amanecer: los mapas de la aldea tienen luz de día.
+    this.ambientOverride = mapId === 'cima' && G.flag('dawn') ? { ...DAWN_AMBIENT } : G.flag('ch2') && def.dayAmbient ? { ...def.dayAmbient } : null;
     this.overlay = null;
     if (def.music) this.playMapMusic();
     if (def.name !== this.lastMapName) { this.banner = { text: def.name, t: 0 }; this.lastMapName = def.name; }
@@ -438,7 +469,7 @@ export class FieldScene {
       if (counter) { const [dx, dy] = DIRS[this.player.dir]; npc = this.actorAt(fx + dx, fy + dy); }
     }
     if (npc && npc.talk) {
-      if (!npc.ko && npc.look !== 'wolfnpc') { npc.dir = OPPOSITE[this.player.dir]; }
+      if (!npc.ko && !isWolf(npc.look)) { npc.dir = OPPOSITE[this.player.dir]; }
       this.runEvent(npc.talk, npc);
       return;
     }
@@ -450,7 +481,7 @@ export class FieldScene {
     for (const it of def.interact || []) {
       if (fx >= it.x && fx < it.x + (it.w || 1) && fy >= it.y && fy < it.y + (it.h || 1)) {
         if (it.script) this.runEvent(it.script, it.arg);
-        else this.runner.run(this.sayGen(null, it.text), 'interact');
+        else this.runner.run(this.sayGen(null, it.textCh2 && G.flag('ch2') ? it.textCh2 : it.text), 'interact');
         return;
       }
     }
@@ -556,7 +587,7 @@ export class FieldScene {
     const formation = pick(e.def.pool);
     this.defeated.add(e.i);
     this.enemies = this.enemies.filter((x) => x !== e);
-    const area = { bosque: 'forest', faro: 'tower', cima: 'top' }[this.map.id] || 'forest';
+    const area = this.map.def.bg || { bosque: 'forest', faro: 'tower', cima: 'top' }[this.map.id] || 'forest';
     this.game.startBattle({ formation, bg: area, advantage, canFlee: true }, (res) => {
       if (res === 'flee') {
         this.defeated.delete(e.i);
@@ -583,19 +614,20 @@ export class FieldScene {
   // ---------------------------------------------------------------- partículas ambientales
   updateParticles(dt) {
     const def = this.map.def;
-    const want = def.fireflies ? 26 : def.dust ? 30 : def.wind ? 16 : 0;
+    const want = def.snow ? 46 : def.fireflies ? 26 : def.dust ? 30 : def.wind ? 16 : 0;
     while (this.particles.length < want) {
-      const kind = def.fireflies ? 'firefly' : def.dust ? 'dust' : 'wind';
+      const kind = def.snow ? 'snow' : def.fireflies ? 'firefly' : def.dust ? 'dust' : 'wind';
       this.particles.push({
         kind, x: this.cam.x + rand(-20, W + 20), y: this.cam.y + rand(-20, H + 20),
-        vx: kind === 'wind' ? rand(60, 110) : rand(-4, 4), vy: kind === 'dust' ? rand(-3, 3) : rand(-3, 3),
-        ph: rand(0, 6.28), life: rand(4, 9), t: 0,
+        vx: kind === 'wind' ? rand(60, 110) : kind === 'snow' ? rand(-10, 4) : rand(-4, 4), vy: kind === 'snow' ? rand(10, 22) : rand(-3, 3),
+        ph: rand(0, 6.28), life: rand(4, 9), t: 0, s: kind === 'snow' && Math.random() < 0.3 ? 2 : 1,
       });
     }
     for (const p of this.particles) {
       p.t += dt;
       if (p.kind === 'firefly') { p.x += (p.vx + Math.sin(this.t * 0.9 + p.ph) * 6) * dt; p.y += (p.vy + Math.cos(this.t * 1.3 + p.ph) * 5) * dt; }
       else if (p.kind === 'dust') { p.x += (p.vx + Math.sin(this.t * 0.4 + p.ph) * 2) * dt; p.y += p.vy * dt; }
+      else if (p.kind === 'snow') { p.x += (p.vx + Math.sin(this.t * 1.2 + p.ph) * 6) * dt; p.y += p.vy * dt; }
       else { p.x += p.vx * dt; p.y += Math.sin(p.t * 3 + p.ph) * 6 * dt; }
     }
     this.particles = this.particles.filter((p) => p.t < p.life && p.x > this.cam.x - 40 && p.x < this.cam.x + W + 40 && p.y > this.cam.y - 40 && p.y < this.cam.y + H + 40);
@@ -651,12 +683,14 @@ export class FieldScene {
       drawList.push({
         y: a.y + 15 + (a === this.player ? 0.5 : 0),
         draw: () => {
-          if (a.look !== 'wolfnpc') shadow(px, py);
+          if (!isWolf(a.look)) shadow(px, py);
           if (blink) return;
+          if (a.alpha !== undefined) ctx.globalAlpha = a.alpha;
           if (a.ko) ctx.drawImage(img, px - 4, py + 4);
           else if (a.look === 'cat') ctx.drawImage(img, px, py);
-          else if (a.look === 'wolfnpc') ctx.drawImage(img, px + 8 - (img.width >> 1), py + 18 - img.height);
+          else if (isWolf(a.look)) ctx.drawImage(img, px + 8 - (img.width >> 1), py + 18 - img.height);
           else ctx.drawImage(img, px, py - 8 + a.offY);
+          ctx.globalAlpha = 1;
         },
       });
     }
@@ -674,7 +708,7 @@ export class FieldScene {
           if (e.state === 'chase' && e.alert > 0) this.drawEmote(ctx, px + 1, py - 14, '!');
         },
       });
-      lights.push({ x: px + 7, y: py + 9, r: 18, i: 0.5, c: e.kind === 'ghost' ? [120, 200, 255] : [200, 90, 255] });
+      lights.push({ x: px + 7, y: py + 9, r: 18, i: 0.5, c: ENEMY_GLOW[e.kind] || [200, 90, 255] });
     }
     drawList.sort((a, b) => a.y - b.y);
     for (const d of drawList) d.draw();
@@ -690,6 +724,8 @@ export class FieldScene {
         if (glow > 0.25) { ctx.fillStyle = glow > 0.7 ? '#fffbb0' : '#c8e870'; ctx.fillRect(px, py, 1, 1); lights.push({ x: px, y: py, r: 9 * glow, i: 0.7, c: [220, 255, 140] }); }
       } else if (p.kind === 'dust') {
         ctx.fillStyle = 'rgba(200,210,255,0.35)'; ctx.fillRect(px, py, 1, 1);
+      } else if (p.kind === 'snow') {
+        ctx.fillStyle = p.s > 1 ? 'rgba(255,255,255,0.85)' : 'rgba(235,242,255,0.6)'; ctx.fillRect(px, py, p.s, p.s);
       } else {
         ctx.fillStyle = 'rgba(200,220,255,0.18)'; ctx.fillRect(px, py, 6, 1);
       }
@@ -700,11 +736,14 @@ export class FieldScene {
       const fl = 1 + Math.sin(t * 7) * 0.025 + Math.sin(t * 17.3) * 0.02;
       lights.push({ x: Math.round(this.player.x) - cx + 8, y: Math.round(this.player.y) - cy + 4, r: (map.def.lantern || 50) * fl * this.lanternBoost, i: 1, c: [255, 200, 130] });
     }
+    const beams = this.activeBeams();
+    for (const b of beams) this.beamLights(lights, b, cx, cy);
     const amb = this.ambientOverride || map.def.ambient;
     if (amb) {
       this.lighting.ambient = amb;
       this.lighting.render(ctx, lights);
     }
+    for (const b of beams) this.drawBeam(ctx, b, cx, cy);
 
     if (this.overlay) this.overlay(ctx);
     // superposición de transición de cinemáticas
@@ -715,6 +754,41 @@ export class FieldScene {
     this.dialog.render(ctx);
     this.choice.render(ctx);
     this.toast.render(ctx);
+  }
+
+  // ---------------------------------------------------------------- haces de luz
+  activeBeams() {
+    const out = [];
+    for (const b of this.map.def.beams || []) if (G.flag('beamOn:' + b.id)) out.push({ def: b, ...this.map.traceBeam(b) });
+    return out;
+  }
+
+  beamLights(lights, b, cx, cy) {
+    for (let i = 1; i < b.pts.length; i++) {
+      const [x0, y0] = b.pts[i - 1], [x1, y1] = b.pts[i];
+      const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) * 0.75));
+      for (let k = 0; k <= n; k++) {
+        const t = k / n;
+        lights.push({ x: (x0 + (x1 - x0) * t) * TILE + 8 - cx, y: (y0 + (y1 - y0) * t) * TILE - 2 - cy, r: 22, i: 0.5, c: [255, 220, 150] });
+      }
+    }
+  }
+
+  drawBeam(ctx, b, cx, cy) {
+    const sh = 0.75 + Math.sin(this.t * 9) * 0.12;
+    for (let i = 1; i < b.pts.length; i++) {
+      const [x0, y0] = b.pts[i - 1], [x1, y1] = b.pts[i];
+      const ax = Math.round(Math.min(x0, x1) * TILE + 8 - cx), ay = Math.round(Math.min(y0, y1) * TILE - 2 - cy);
+      const w = Math.round(Math.abs(x1 - x0) * TILE), h = Math.round(Math.abs(y1 - y0) * TILE);
+      ctx.globalAlpha = 0.35 * sh; ctx.fillStyle = '#ffd56b';
+      ctx.fillRect(ax - 1, ay - 1, w + 3, h + 3);
+      ctx.globalAlpha = 0.9 * sh; ctx.fillStyle = '#fff6d0';
+      ctx.fillRect(ax, ay, w + 1, h + 1);
+    }
+    ctx.globalAlpha = 1;
+    // destellos que recorren el haz
+    const last = b.pts[b.pts.length - 1];
+    if (b.hit) { ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(last[0] * TILE + 7 - cx), Math.round(last[1] * TILE - 3 - cy), 3, 3); }
   }
 
   pushLight(list, x, y, l, seed) {

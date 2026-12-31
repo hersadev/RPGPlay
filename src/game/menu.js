@@ -4,7 +4,7 @@ import { input } from '../engine/input.js';
 import { sfx, Audio } from '../engine/audio.js';
 import { drawText, measure, COLORS, wrap } from '../engine/font.js';
 import { Settings, Saves, Cloud, SYNC_URL } from '../engine/save.js';
-import { ITEMS, SKILLS, STAT_NAMES, CHARS } from '../data/db.js';
+import { ITEMS, SKILLS, STAT_NAMES, CHARS, ELEMENTS } from '../data/db.js';
 import { MAPS } from '../data/maps.js';
 import { charSprites, memberSprites, battlePose } from '../art/sprites.js';
 import { drawWindow, drawCursor, drawBar, ListMenu, THEMES } from './ui.js';
@@ -104,7 +104,7 @@ export function slotSummary(d) {
   const lead = d.party[0];
   return {
     name: CHARS[lead.id].name, level: lead.level, map: (MAPS[d.location.map] || {}).name || '?',
-    time: fmtTime(d.playTime || 0), party: d.party.map((p) => p.id), cleared: d.flags && d.flags.cleared,
+    time: fmtTime(d.playTime || 0), party: d.party.map((p) => p.id), cleared: d.flags && (d.flags.cleared2 ? 2 : d.flags.cleared ? 1 : 0),
   };
 }
 
@@ -133,7 +133,7 @@ export class SlotPanel {
       else {
         s.party.forEach((id, k) => ctx.drawImage(charSprites(id).down[0], x + w - 70 + k * 18, yy + 9));
         drawText(ctx, `${s.name}  Nv ${s.level}`, x + 18, yy + 19);
-        drawText(ctx, s.map + (s.cleared ? '  {g}★{/}' : ''), x + 18, yy + 29, { color: '#c8cae0' });
+        drawText(ctx, s.map + (s.cleared ? `  {g}${'★'.repeat(s.cleared)}{/}` : ''), x + 18, yy + 29, { color: '#c8cae0' });
         drawText(ctx, s.time, x + w - 76, yy + 7, { color: '#c8cae0', align: 'right' });
       }
       if (i === this.index) drawCursor(ctx, x + 5, yy + 7);
@@ -417,8 +417,24 @@ export class MenuScene {
     }
   }
 
-  drawMemberCard(ctx, m, x, y, w, highlight) {
+  drawMemberCard(ctx, m, x, y, w, highlight, compact = false) {
     const s = memberSprites(m);
+    if (compact) {
+      // con cuatro en el grupo la ficha pierde la línea del oficio
+      ctx.drawImage(m.alive ? s.down[0] : s.ko, x + 8, y + (m.alive ? 4 : 12));
+      drawText(ctx, m.name, x + 32, y + 4, { color: highlight ? COLORS.g : COLORS.w });
+      drawText(ctx, `Nv ${m.level}`, x + 96, y + 4, { color: '#c8cae0' });
+      if (!m.alive) drawText(ctx, 'K.O.', x + w - 10, y + 4, { align: 'right', color: COLORS.r });
+      else if (m.status.poison) drawText(ctx, 'Veneno', x + w - 10, y + 4, { align: 'right', color: '#9aff6a' });
+      else drawText(ctx, `Sig. ${m.toNext}`, x + w - 10, y + 4, { align: 'right', color: '#7a7c98' });
+      drawText(ctx, 'PV', x + 32, y + 16, { color: COLORS.d });
+      drawText(ctx, `${m.hp}/${m.maxHp}`, x + 104, y + 16, { align: 'right' });
+      drawBar(ctx, x + 32, y + 26, 72, m.hp / m.maxHp, m.hp / m.maxHp < 0.25 ? '#ffb347' : '#7dff9a');
+      drawText(ctx, 'PM', x + 114, y + 16, { color: COLORS.d });
+      drawText(ctx, `${m.mp}/${m.maxMp}`, x + 182, y + 16, { align: 'right', color: COLORS.b });
+      drawBar(ctx, x + 114, y + 26, 68, m.maxMp ? m.mp / m.maxMp : 0, '#7fd3ff');
+      return;
+    }
     ctx.drawImage(m.alive ? s.down[0] : s.ko, x + 8, y + (m.alive ? 8 : 16));
     drawText(ctx, m.name, x + 32, y + 6, { color: highlight ? COLORS.g : COLORS.w });
     drawText(ctx, `Nv ${m.level}`, x + w - 10, y + 6, { align: 'right', color: '#c8cae0' });
@@ -438,12 +454,13 @@ export class MenuScene {
   r_main(ctx) {
     const k = this.open;
     const ox = Math.round((1 - k) * -30);
-    const cardH = Math.floor(176 / 3);
+    const slots = Math.max(3, G.party.length), compact = slots > 3;
+    const cardH = Math.floor(176 / slots);
     G.party.forEach((m, i) => {
       drawWindow(ctx, 2 + ox, 2 + i * (cardH), 222, cardH - 2);
       const hl = (this.mode === 'pick' || this.mode === 'target') && i === this.memberIdx;
-      this.drawMemberCard(ctx, m, 4 + ox, 4 + i * cardH, 218, hl);
-      if (hl) drawCursor(ctx, 4 + ox, 14 + i * cardH);
+      this.drawMemberCard(ctx, m, 4 + ox, 4 + i * cardH, 218, hl, compact);
+      if (hl) drawCursor(ctx, 4 + ox, (compact ? 8 : 14) + i * cardH);
     });
     for (let i = G.party.length; i < 3; i++) {
       // hueco vacío: marco tenue con un rombo, sin el peso de una ventana completa
@@ -555,7 +572,8 @@ export class MenuScene {
     }
     if (picking && previewId && ITEMS[previewId]) {
       const d = ITEMS[previewId];
-      if (d.elem || d.immune) drawText(ctx, d.elem ? 'Ataque de fuego' : 'Inmune al veneno', 178, 48 + 7 * 13 + 6, { color: COLORS.o });
+      const IMMUNE = { poison: 'Inmune al veneno', sleep: 'Inmune al sueño' };
+      if (d.elem || d.immune) drawText(ctx, d.elem ? `Ataque de ${ELEMENTS[d.elem].toLowerCase()}` : IMMUNE[d.immune[0]] || '', 178, 48 + 7 * 13 + 6, { color: COLORS.o });
     }
   }
 

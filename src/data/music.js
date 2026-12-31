@@ -224,6 +224,48 @@ Music.register('fanfare', {
   });
 }
 
+// ------------------------------------------------------------------ Montaña (Paso de Escarcha)
+{
+  const ch = ['Dm', 'C', 'Bb', 'C', 'Dm', 'F', 'G', 'A', 'Dm', 'C', 'Bb', 'F', 'Gm', 'Dm', 'Bb', 'A'];
+  Music.register('mountain', {
+    bpm: 92,
+    tracks: [
+      { inst: 'soft', div: 2, notes: bars([
+        'D5 - - - E5 F5 E5 D5', 'C5 - - - - - E5 G5', 'F5 - - - D5 - Bb4 D5', 'E5 - - - - - - -',
+        'A5 - - - G5 F5 E5 F5', 'C5 - - - - - F5 A5', 'B5 - - - A5 - G5 -', 'A5 - - - C#5 - E5 -',
+        'D5 - F5 - A5 - G5 F5', 'E5 - - - C5 - E5 G5', 'F5 - - - D5 - F5 D5', 'C5 - - - - - A4 C5',
+        'D5 - - - Bb4 - D5 G5', 'F5 - - - A4 - D5 F5', 'F5 - - - D5 - Bb4 -', 'A4 - - - - - - -',
+      ]) },
+      { inst: 'arp', div: 4, vol: 0.7, notes: arp(ch, 3, [0, 2, 3, 4, 3, 2, 1, 2, 0, 2, 3, 4, 5, 4, 3, 2]) },
+      { inst: 'bass', div: 2, notes: bassLine(ch, 2, 'R - - - F - - -') },
+      { inst: 'pad', div: 2, vol: 0.9, notes: bassLine(ch, 3, 'T - - - - - - -') },
+      { inst: 'bell', div: 2, vol: 0.35, notes: rep('. . . . . . . . . . . . . . . . . . . . . . . . A5 . . . . . . .', 4) },
+      { inst: 'drums', div: 2, vol: 0.45, notes: rep('t . . . . . t . . . . . . . . .', 8) },
+    ],
+  });
+}
+
+// ------------------------------------------------------------------ Ruinas de Ostrael
+{
+  const ch = ['Em', 'C', 'Am', 'B', 'Em', 'F', 'Dm', 'E', 'Am', 'F', 'Em', 'C', 'Am', 'F', 'B', 'B'];
+  Music.register('ruins', {
+    bpm: 70,
+    tracks: [
+      { inst: 'bell', div: 2, notes: bars([
+        'B4 - - - G4 - E4 -', 'E5 - - - - - D5 C5', 'C5 - - - A4 - - -', 'B4 - - - D#5 - F#5 -',
+        'G5 - - - F#5 E5 D5 E5', 'F5 - - - - - A4 C5', 'D5 - - - F5 - A5 -', 'G#5 - - - - - - -',
+        'A5 - - - E5 - C5 -', 'F5 - - - - - A5 G5', 'E5 - - - G5 - B5 -', 'C6 - - - B5 - G5 -',
+        'A5 - - - - - E5 -', 'F5 - - - A5 - C6 -', 'B5 - - - A5 - F#5 -', 'D#5 - - - B4 - - -',
+      ]) },
+      { inst: 'arp', div: 4, vol: 0.6, notes: arp(ch, 3, [0, '.', 2, '.', 3, '.', 4, '.', 3, '.', 2, '.', 1, '.', 2, '.']) },
+      { inst: 'pad', div: 2, vol: 1.2, notes: bassLine(ch, 3, 'R - - - - - - -') },
+      { inst: 'pad', div: 2, vol: 0.8, notes: bassLine(ch, 3, 'F - - - - - - -') },
+      { inst: 'bass', div: 2, notes: bassLine(ch, 1, 'R - - - - - O -') },
+      { inst: 'drums', div: 2, vol: 0.5, notes: rep('t . . . . . . . . . . . t . . .', 8) },
+    ],
+  });
+}
+
 // ------------------------------------------------------------------ Jingles
 Music.register('gameover', {
   bpm: 60, loop: false,

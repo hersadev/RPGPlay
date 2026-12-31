@@ -6,6 +6,7 @@ import { input } from '../engine/input.js';
 import { painter } from '../engine/gfx.js';
 import { pick } from '../engine/util.js';
 import { DAWN_AMBIENT } from '../game/field.js';
+import { installChapter2 } from './story2.js';
 
 const L = (a) => input.label(a);
 
@@ -357,6 +358,8 @@ export const EVENTS = {
 EVENTS.gato = function* (f) {
   yield* f.say('Gato', pick(['Miau.', 'El gato te mira fijamente... y se lame una pata.', 'Prrr...', 'El gato bosteza. Para él sigue siendo una noche cualquiera.']));
 };
+
+installChapter2(EVENTS);
 
 // Importaciones diferidas para evitar dependencias circulares entre módulos.
 function* importShop() { let m; import('../game/shop.js').then((x) => (m = x)); yield { done: () => !!m }; return m; }

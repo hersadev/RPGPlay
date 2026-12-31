@@ -5,7 +5,7 @@ import { Music, sfx } from '../engine/audio.js';
 import { Runner } from '../engine/script.js';
 import { makeCanvas, ctx2d, painter, flipH, silhouette, BAYER4 } from '../engine/gfx.js';
 import { drawText, drawOutlined, measure, COLORS } from '../engine/font.js';
-import { SKILLS, ITEMS, ENEMIES, FORMATIONS, ELEMENTS } from '../data/db.js';
+import { SKILLS, ITEMS, ENEMIES, FORMATIONS, FORMATION_POS, ELEMENTS } from '../data/db.js';
 import { memberSprites, enemyFrames, weaponSprite, rotateNearest, bossBody, HOLD_ANGLE } from '../art/sprites.js';
 import { drawWindow, drawCursor, drawBar, ListMenu } from './ui.js';
 import { G } from './state.js';
@@ -14,6 +14,7 @@ import { Settings } from '../engine/save.js';
 const HUD_Y = 128;
 const MP_ON_HIT = 0.3;   // fracción del PM máximo que devuelve perder el 100 % de la vida
 const PARTY_POS = [[252, 64], [264, 88], [276, 112]];
+const PARTY_POS4 = [[244, 54], [255, 75], [266, 96], [277, 117]];
 const ENEMY_LAYOUT = {
   1: [[84, 92]],
   2: [[62, 80], [116, 104]],
@@ -41,7 +42,7 @@ class PartyUnit extends Unit {
     super();
     this.m = m; this.i = i; this.isEnemy = false;
     this.name = m.name; this.id = m.id;
-    [this.hx, this.hy] = PARTY_POS[i];
+    [this.hx, this.hy] = (G.party.length > 3 ? PARTY_POS4 : PARTY_POS)[i];
     this.status = { ...m.status };
     this.sprites = memberSprites(m, { carry: false });
   }
@@ -125,6 +126,50 @@ function background(kind) {
       g.fillStyle = Math.floor((y - 86) / (2 + k * 6)) % 2 ? '#30323f' : '#3a3c4c'; g.fillRect(0, y, W, 1);
     }
     for (let x = -40; x < W + 40; x += 28) { g.fillStyle = '#26283a'; for (let y = 86; y < HUD_Y; y++) g.fillRect(Math.round(x + (x - 160) * (y - 86) / 60), y, 1, 1); }
+  } else if (kind === 'snow') {
+    sky('#7d8eae', '#d6dfec', 74);
+    // cumbres nevadas
+    const peaks = (base, amp, col, cap, seed) => {
+      for (let x = 0; x < W; x++) {
+        const h = base - Math.round(Math.abs(Math.sin(x * 0.021 + seed)) * amp + Math.sin(x * 0.09 + seed * 3) * 3);
+        P.r(x, h, 1, HUD_Y - h, col);
+        if (cap) P.r(x, h, 1, Math.max(1, Math.round((base - h) * 0.35)), cap);
+      }
+    };
+    peaks(62, 34, '#8a94ac', '#f2f6fc', 0.4);
+    peaks(74, 18, '#6a7690', '#e4ecf6', 2.1);
+    for (let x = 4; x < W; x += 13) {
+      const y = 80 + ((x * 7) % 5);
+      for (let j = 0; j < 12; j++) { const w = Math.round(j * 0.6); P.r(x - w, y - 12 + j, w * 2 + 1, 1, j < 3 ? '#e8f0f8' : '#2e4a4a'); }
+    }
+    g.fillStyle = '#e6edf6'; g.fillRect(0, 86, W, HUD_Y - 86);
+    for (let y = 86; y < HUD_Y; y += 3) { g.fillStyle = y % 6 ? '#dbe4ef' : '#cfd9e6'; g.fillRect(0, y, W, 1); }
+    g.fillStyle = '#b8a898'; for (let y = 92; y < HUD_Y; y++) { const w = 18 + (y - 92) * 3; g.fillRect(170 - w / 2, y, w, 1); }
+    for (let i = 0; i < 60; i++) { const x = (i * 53) % W, y = 88 + ((i * 29) % 38); P.p(x, y, '#ffffff'); }
+  } else if (kind === 'ruins') {
+    sky('#2e2a44', '#c4946a', 84);
+    stars(18, 30, 9);
+    // columnas rotas y arcos en silueta
+    for (const [x, h, w] of [[20, 50, 10], [58, 36, 9], [96, 58, 11], [214, 44, 10], [262, 60, 12], [300, 30, 9]]) {
+      g.fillStyle = '#2a2632'; g.fillRect(x, 88 - h, w, h);
+      g.fillStyle = '#3a3444'; g.fillRect(x, 88 - h, 2, h); g.fillRect(x - 2, 88 - h, w + 4, 3);
+    }
+    g.fillStyle = '#2a2632'; g.fillRect(130, 34, 64, 6); g.fillRect(132, 40, 8, 48); g.fillRect(184, 40, 8, 48);
+    P.circ(162, 40, 22, '#2a2632'); P.circ(162, 44, 18, '#a87a5a');
+    g.fillStyle = '#5e5a46'; g.fillRect(0, 88, W, HUD_Y - 88);
+    for (let y = 88; y < HUD_Y; y += 5) { g.fillStyle = '#4e4a3a'; g.fillRect(0, y, W, 1); for (let x = (y / 5) % 2 ? 0 : 9; x < W; x += 18) g.fillRect(x, y, 1, 5); }
+    for (let i = 0; i < 40; i++) { const x = (i * 71) % W, y = 90 + ((i * 17) % 34); P.p(x, y, '#7c8a5a'); P.p(x + 1, y - 1, '#98a672'); }
+  } else if (kind === 'crypt') {
+    g.fillStyle = '#16121a'; g.fillRect(0, 0, W, HUD_Y);
+    for (let y = 0; y < 84; y += 7) for (let x = (y / 7) % 2 ? 0 : 9; x < W; x += 18) { g.fillStyle = (x + y) % 3 ? '#2a2430' : '#302836'; g.fillRect(x, y, 17, 6); }
+    for (const mx of [30, 130, 230]) {
+      g.fillStyle = '#3a3242'; g.fillRect(mx, 18, 60, 36); g.fillStyle = '#4a4052'; g.fillRect(mx + 2, 20, 56, 32);
+      P.circ(mx + 30, 34, 8, '#8a6a32'); P.circ(mx + 30, 34, 5, '#c9963a');
+      for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; P.line(mx + 30 + Math.cos(a) * 10, 34 + Math.sin(a) * 10, mx + 30 + Math.cos(a) * 14, 34 + Math.sin(a) * 14, '#8a6a32'); }
+    }
+    for (const tx of [100, 220]) { g.fillStyle = '#2a2026'; g.fillRect(tx, 40, 4, 12); P.circ(tx + 2, 37, 3, '#ffb347'); P.p(tx + 2, 35, '#fff2b0'); }
+    g.fillStyle = '#2e2832'; g.fillRect(0, 84, W, 4);
+    for (let y = 88; y < HUD_Y; y++) { const k = (y - 88) / (HUD_Y - 88); g.fillStyle = Math.floor((y - 88) / (2 + k * 6)) % 2 ? '#3a3238' : '#443a40'; g.fillRect(0, y, W, 1); }
   } else {
     sky('#04040e', '#1a1a3e', 100);
     stars(120, 90, 5);
@@ -165,20 +210,21 @@ export class BattleScene {
     this.darken = 0;
     this.result = null;
     this.introT = 0;
-    this.boss = this.enemies.find((e) => e.d.custom);
+    this.boss = this.enemies.find((e) => e.d.custom === 'devoraluz');
+    this.core = this.enemies.find((e) => e.d.custom === 'centinela');
     this.lastTarget = {};
     for (const u of this.party) {
       u.atb = cfg.advantage === 'preemptive' ? rand(0.8, 1) : cfg.advantage === 'ambush' ? 0 : rand(0.05, 0.45);
       u.ox = 60;
     }
     for (const e of this.enemies) e.atb = cfg.advantage === 'ambush' ? rand(0.75, 1) : cfg.advantage === 'preemptive' ? 0 : rand(0, 0.35);
-    this.music = cfg.music || (this.boss ? 'boss' : 'battle');
+    this.music = cfg.music || (this.enemies.some((e) => e.d.custom) ? 'boss' : 'battle');
     Music.play(this.music, { restart: true });
     this.runner.run(this.intro(), 'intro');
   }
 
   layoutEnemies() {
-    const lay = ENEMY_LAYOUT[Math.min(5, this.enemies.length)];
+    const lay = FORMATION_POS[this.cfg.formation] || ENEMY_LAYOUT[Math.min(5, this.enemies.length)];
     this.enemies.forEach((e, i) => {
       [e.hx, e.hy] = lay[i];
       if (e.d.sprite === 'boss') { e.hx = 82; e.hy = 100; }
@@ -392,6 +438,7 @@ export class BattleScene {
   // ---------------------------------------------------------------- IA enemiga
   enemyAI(e) {
     if (e.d.custom === 'devoraluz') return this.bossAI(e);
+    if (e.d.custom === 'centinela') return this.sentinelAI(e);
     const opts = e.d.ai.filter(([id, , flag]) => !(flag === 'once' && e.used[id]));
     const total = opts.reduce((a, [, w]) => a + w, 0);
     let r = Math.random() * total, pickId = opts[0][0];
@@ -423,6 +470,23 @@ export class BattleScene {
     if (e.phase2 && chance(0.2) && !e.eyeOpen) return { unit: e, skill: 'niebla', targets: this.aliveParty };
     const sk = chance(0.6) ? 'zarpa' : 'absorber';
     return { unit: e, skill: sk, targets: [this.pickPartyTarget()] };
+  }
+
+  get arms() { return this.enemies.filter((x) => x.d.custom === 'brazo'); }
+
+  /** Centinela: los brazos protegen el núcleo, se reconstruyen y el núcleo carga descargas. */
+  sentinelAI(e) {
+    e.turns = (e.turns || 0) + 1;
+    const dead = this.arms.filter((a) => !a.alive);
+    if (e.charged) return { unit: e, skill: 'descarga', targets: this.aliveParty, after: 'discharge' };
+    if (!e.phase2 && e.hp < e.maxHp * 0.5) return { unit: e, skill: 'cargar_nucleo', targets: [e], special: 'overload' };
+    if (dead.length) {
+      e.rebuildIn = (e.rebuildIn ?? 3) - 1;
+      if (e.rebuildIn <= 0) { e.rebuildIn = 3; return { unit: e, skill: 'reconstruir', targets: [e], special: 'rebuild' }; }
+    } else e.rebuildIn = 3;
+    if (e.phase2 && e.turns % 3 === 0) return { unit: e, skill: 'cargar_nucleo', targets: [e], special: 'charge' };
+    if (chance(0.35)) return { unit: e, skill: 'temblor', targets: this.aliveParty };
+    return { unit: e, skill: 'haz_runico', targets: [this.pickPartyTarget()] };
   }
 
   // ---------------------------------------------------------------- ejecución
@@ -465,6 +529,7 @@ export class BattleScene {
       u.eyeOpen = false; u.charged = false;
       yield* this.say('El ojo de Devoraluz se cierra.', 1);
     }
+    if (a.after === 'discharge') u.charged = false;
     this.finishAction(u);
     yield* this.bossEvents();
   }
@@ -544,7 +609,7 @@ export class BattleScene {
 
     if (sk.type === 'special') { yield* this.special(u, a); this.banner = null; return; }
 
-    const physical = sk.type === 'phys';
+    const physical = sk.type === 'phys' || sk.type === 'steal';
     if (physical) yield* this.approach(u, targets);
     else yield* this.cast(u, sk);
 
@@ -560,6 +625,24 @@ export class BattleScene {
         if (sk.drain) { /* resuelto en resolveHit */ }
         yield hits > 1 ? 0.22 : 0.3;
       }
+    } else if (sk.type === 'steal') {
+      const t = targets[0];
+      this.spawn('steal', t, u);
+      yield 0.25;
+      const id = t.d.steal;
+      if (!id || t.stolen) { this.popup(t, 'Nada', COLORS.d); yield* this.say(`${t.name} no tiene nada que robar.`, 1); }
+      else if (chance(clamp(0.5 + (u.spd - t.spd) * 0.02 - (t.d.boss ? 0.15 : 0), 0.2, 0.9))) {
+        t.stolen = true; G.addItem(id); sfx('item');
+        this.popup(t, '¡Robado!', COLORS.g);
+        yield* this.say(`¡Robas ${ITEMS[id].name}!`, 1.1);
+      } else { sfx('miss'); this.popup(t, 'Fallo', COLORS.d); yield 0.3; }
+      u.limit += 4;
+    } else if (sk.type === 'revive') {
+      for (const t of targets) this.spawn('sanctuary', t);
+      sfx('heal');
+      yield 0.45;
+      for (const t of targets) if (!t.alive) { t.hp = Math.max(1, Math.floor(t.maxHp * sk.revive)); t.atb = 0; this.popup(t, 'Reanimado', COLORS.v); }
+      yield 0.3;
     } else if (sk.type === 'heal' || sk.type === 'sanctuary') {
       for (const t of targets) this.spawn(sk.type === 'sanctuary' ? 'sanctuary' : 'heal', t);
       sfx('heal');
@@ -610,6 +693,33 @@ export class BattleScene {
   }
 
   *special(u, a) {
+    if (a.special === 'charge' || a.special === 'overload') {
+      sfx('magic'); this.flash('#7fe8ff', 0.5);
+      if (a.special === 'overload') {
+        u.phase2 = true;
+        sfx('quake'); this.shake(4, 0.8);
+        yield* this.say('¡El núcleo del Centinela se pone al rojo!', 1.4);
+      }
+      u.charged = true;
+      yield* this.say('El núcleo acumula energía...', 1.2);
+      if (!G.flag('tipCore')) {
+        G.set('tipCore');
+        yield* this.tip('Con el núcleo cargado, el próximo ataque del Centinela alcanzará a todo el grupo. Pero también queda expuesto: recibe más daño hasta que descarga. ¿Atacar con todo o defenderse?');
+      }
+      return;
+    }
+    if (a.special === 'rebuild') {
+      sfx('quake'); this.shake(3, 0.6);
+      yield* this.say('¡El Centinela reconstruye sus brazos!', 1.2);
+      for (const arm of this.arms) {
+        if (arm.alive) continue;
+        arm.hp = Math.floor(arm.maxHp * 0.5); arm.gone = false; arm.dying = 0; arm.appear = 0;
+        arm.atb = 0; arm.status = {}; arm.buffs = {}; arm.queued = false;
+        this.spawn('summon', arm);
+        yield 0.3;
+      }
+      return;
+    }
     if (a.special === 'openEye') {
       sfx('dark');
       this.flash('#6a2aa0', 0.5);
@@ -681,7 +791,14 @@ export class BattleScene {
     let crit = false;
     if (physical && !u.isEnemy && chance(0.07)) { crit = true; mult *= 1.6; }
     if (physical && t.isEnemy && t.d.physResist && !elem) mult *= t.d.physResist;
-    if (t.isEnemy && t.d.custom) mult *= t.eyeOpen ? 1.6 : 0.6;
+    if (t.isEnemy && t.d.custom === 'devoraluz') mult *= t.eyeOpen ? 1.6 : 0.6;
+    if (t.isEnemy && t.d.custom === 'centinela') {
+      if (this.arms.some((a) => a.alive)) {
+        mult *= 0.35;
+        if (!this.armTip) { this.armTip = true; this.runner.run(this.say('Los brazos protegen el núcleo.', 1.2)); }
+      }
+      if (t.charged) mult *= 1.5;
+    }
     if (t.defending) mult *= physical ? 0.5 : 0.6;
     if (sk.target === 'enemies' && sk.type === 'magic' && !sk.limit) mult *= 1;
     let dmg = Math.max(em.m === 0 ? 0 : 1, Math.round(base * mult));
@@ -692,7 +809,7 @@ export class BattleScene {
     if (sk.drain && u.alive) { this.heal(u, Math.round(dmg * 0.6)); }
     if (sk.status && t.alive) this.tryStatus(t, sk.status, sk.chance, false);
     if (!u.isEnemy) u.limit += 4;
-    if (t.isEnemy && t.d.custom && !t.eyeOpen && !this.shellTip) { this.shellTip = true; this.runner.run(this.say('Su coraza de sombra amortigua el golpe.', 1.2)); }
+    if (t.isEnemy && t.d.custom === 'devoraluz' && !t.eyeOpen && !this.shellTip) { this.shellTip = true; this.runner.run(this.say('Su coraza de sombra amortigua el golpe.', 1.2)); }
   }
 
   tryStatus(t, st, p, announce) {
@@ -727,6 +844,8 @@ export class BattleScene {
     if (t.isEnemy) {
       t.dying = 0.001; sfx('death');
       this.actions = this.actions.filter((a) => a.unit !== t);
+      // sin núcleo, los brazos se desmoronan
+      if (t.d.custom === 'centinela') for (const arm of this.arms) if (arm.alive) { arm.hp = 0; this.kill(arm); }
     } else {
       t.limit = 0;
       this.readyQueue = this.readyQueue.filter((x) => x !== t);
@@ -780,19 +899,20 @@ export class BattleScene {
     yield* this.stepBack(u);
   }
 
-  fxDelay(fx) { return { thunder: 0.28, ice: 0.4, fire: 0.35, fireAll: 0.4, light: 0.35, stars: 0.6, eclipse: 0.7, dawnblade: 0.4, drain: 0.4, wave: 0.35 }[fx] || 0.3; }
+  fxDelay(fx) { return { knives: 0.3, gale: 0.45, thunder: 0.28, ice: 0.4, fire: 0.35, fireAll: 0.4, light: 0.35, stars: 0.6, eclipse: 0.7, dawnblade: 0.4, drain: 0.4, wave: 0.35 }[fx] || 0.3; }
 
   // ---------------------------------------------------------------- efectos
   pos(u) { return [u.hx + u.ox, u.hy - (u.isEnemy ? this.enemyH(u) / 2 : 12)]; }
   enemyH(e) { return e.d.sprite === 'boss' ? 56 : (e.frames ? e.frames[0].height : 20); }
 
   playFx(kind, user, targets) {
-    const snd = { fire: 'fire', fireAll: 'fire', fireslash: 'fire', ice: 'ice', thunder: 'thunder', light: 'light', stars: 'light', dawnblade: 'light', eclipse: 'dark', drain: 'dark', wave: 'dark', claw: 'hit', bite: 'hit', acid: 'poison', spores: 'poison', mist: 'poison' }[kind];
+    const snd = { lightslash: 'light', wind: 'swing', knives: 'swing', dart: 'swing', gale: 'run', fire: 'fire', fireAll: 'fire', fireslash: 'fire', ice: 'ice', thunder: 'thunder', light: 'light', stars: 'light', dawnblade: 'light', eclipse: 'dark', drain: 'dark', wave: 'dark', claw: 'hit', bite: 'hit', acid: 'poison', spores: 'poison', mist: 'poison' }[kind];
     if (snd) sfx(snd);
     if (kind === 'eclipse') { this.darkenT = 1.2; this.flash('#3a0a5a', 0.7); this.shake(5, 0.6); }
     if (kind === 'thunder') this.flash('#ffffff', 0.7);
     if (kind === 'dawnblade') { this.flash('#fff2b0', 1); this.shake(4, 0.4); }
     if (kind === 'stars') this.flash('#c8d8ff', 0.4);
+    if (kind === 'gale') { this.flash('#d8fff0', 0.5); this.shake(3, 0.4); }
     for (const t of targets) this.spawn(kind, t, user);
   }
 
@@ -813,6 +933,30 @@ export class BattleScene {
       case 'fireslash':
         P({ kind: 'arc', x, y, life: 0.2, c: '#ffb347', r: 15 });
         burst(14, ['#ff7a2a', '#ffd56b', '#fff2b0'], 70, 0.5, -60);
+        break;
+      case 'lightslash':
+        P({ kind: 'arc', x, y, life: 0.2, c: '#ffe27a', r: 15 });
+        burst(14, ['#ffffff', '#ffe9a0', '#ffd56b'], 90, 0.45, -40);
+        break;
+      case 'wind':
+        P({ kind: 'arc', x, y, life: 0.2, c: '#b8ffe0', r: 14, flip: true });
+        P({ kind: 'ring', x, y, life: 0.35, c: '#c8fff0', r: 14 });
+        burst(12, ['#ffffff', '#c8ffe8', '#8ae8c8'], 100, 0.4);
+        break;
+      case 'knives': case 'dart': {
+        const [ux, uy] = user ? this.pos(user) : [x + 60, y];
+        const n = kind === 'dart' ? 1 : 3;
+        for (let i = 0; i < n; i++) P({ kind: 'shard', x: ux - 6, y: uy - 4 + i * 4, tx: x + rand(-3, 3), ty: y + rand(-4, 4), life: 0.22, delay: i * 0.05, c: kind === 'dart' ? '#c8ffb0' : '#e8f0ff' });
+        if (kind === 'dart') for (let i = 0; i < 8; i++) P({ kind: 'spark', x: x + rand(-8, 8), y: y + rand(-6, 6), vx: rand(-10, 10), vy: rand(-14, 2), life: rand(0.5, 0.8), delay: 0.2, c: pick(['#e0a0ff', '#c8ffb0']), size: 2 });
+        else burst(8, ['#ffffff', '#c8d0dc'], 70, 0.3);
+        break;
+      }
+      case 'gale':
+        for (let i = 0; i < 3; i++) P({ kind: 'ring', x, y, life: 0.5, delay: i * 0.08, c: '#c8fff0', r: 22 });
+        for (let i = 0; i < 18; i++) { const a = rand(0, Math.PI * 2); P({ kind: 'seek', x: x + Math.cos(a) * 30, y: y + Math.sin(a) * 20, tx: x, ty: y, life: 0.45, delay: i * 0.015, c: pick(['#ffffff', '#c8ffe8', '#e8f0ff']) }); }
+        break;
+      case 'steal':
+        burst(10, ['#ffd56b', '#fff2b0', '#e2b04a'], 60, 0.4, 80);
         break;
       case 'claw': case 'bite':
         for (let i = 0; i < 3; i++) P({ kind: 'claw', x: x - 6 + i * 5, y: y - 8, life: 0.22, c: '#ff6b6b' });
@@ -1011,6 +1155,16 @@ export class BattleScene {
         const x = (i * 47 + Math.sin(t * 0.5 + i) * 18 + 400) % W, y = 40 + ((i * 23) % 50) + Math.cos(t * 0.8 + i * 2) * 6;
         if ((Math.sin(t * 2 + i * 1.7) + 1) / 2 > 0.4) { ctx.fillStyle = '#e8ff9a'; ctx.fillRect(Math.round(x), Math.round(y), 1, 1); ctx.fillStyle = 'rgba(232,255,154,0.25)'; ctx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 3); }
       }
+    } else if (this.cfg.bg === 'snow') {
+      for (let i = 0; i < 40; i++) {
+        const x = ((i * 47 + Math.sin(t * 0.7 + i) * 14 + t * -8) % W + W) % W, y = (i * 31 + t * (14 + (i % 5) * 3)) % HUD_Y;
+        ctx.fillStyle = i % 3 ? 'rgba(255,255,255,0.8)' : 'rgba(230,240,255,0.6)'; ctx.fillRect(Math.round(x), Math.round(y), i % 4 ? 1 : 2, i % 4 ? 1 : 2);
+      }
+    } else if (this.cfg.bg === 'ruins' || this.cfg.bg === 'crypt') {
+      for (let i = 0; i < 14; i++) {
+        const x = (i * 29 + Math.sin(t * 0.6 + i) * 10 + 300) % W, y = 84 - ((t * 8 + i * 13) % 84);
+        ctx.fillStyle = this.cfg.bg === 'crypt' && i % 2 ? 'rgba(127,232,255,0.45)' : 'rgba(255,214,140,0.5)'; ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
+      }
     } else if (this.cfg.bg === 'tower') {
       for (let i = 0; i < 10; i++) {
         const x = (i * 33 + t * 6) % W, y = 80 - ((t * 14 + i * 19) % 80);
@@ -1093,6 +1247,15 @@ export class BattleScene {
     if (e.appear !== undefined && e.appear < 1) ctx.globalAlpha = e.appear;
     ctx.drawImage(img, x, y);
     ctx.globalAlpha = 1;
+    if (e.d.custom === 'centinela' && (e.charged || e.phase2)) {
+      // el núcleo late con la energía acumulada
+      const k = 0.5 + Math.sin(this.t * (e.charged ? 12 : 4)) * 0.5;
+      const P = painter(ctx), cx = x + 43, cy = y + 46 + (Math.floor(e.animT * 4) % 4 === 1 || Math.floor(e.animT * 4) % 4 === 2 ? 1 : 0);
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = (e.charged ? 0.5 : 0.25) * k + 0.15;
+      P.circ(cx, cy, e.charged ? 12 : 8, e.phase2 ? '#ff7a3a' : '#7fe8ff');
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    }
     if (e.flash > 0) ctx.drawImage(silhouetteCache(img, '#ffffff'), x, y);
     if (e.asleep) drawText(ctx, 'z', x + img.width, y - 2 - (Math.floor(this.t * 2) % 2) * 2, { color: COLORS.p });
     if (e.status.poison) drawText(ctx, '●', x + img.width - 2, y + 6, { color: '#9aff6a' });
@@ -1249,8 +1412,9 @@ export class BattleScene {
     // ventana del grupo
     drawWindow(ctx, 106, HUD_Y, W - 106, H - HUD_Y);
     drawText(ctx, 'PV', 186, HUD_Y + 4, { color: COLORS.d }); drawText(ctx, 'PM', 236, HUD_Y + 4, { color: COLORS.d });
+    const four = this.party.length > 3;
     this.party.forEach((u, i) => {
-      const y = HUD_Y + 14 + i * 12;
+      const y = HUD_Y + (four ? 12 : 14) + i * (four ? 10 : 12);
       const active = this.menu && this.menu.unit === u;
       const col = !u.alive ? '#8a5060' : active ? COLORS.g : COLORS.w;
       drawText(ctx, u.name, 122, y, { color: col });

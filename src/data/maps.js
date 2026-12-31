@@ -4,10 +4,12 @@
 //  objetos: T árbol  P pino  b arbusto  R roca  k tocón  f valla  L farola  | columna  B barandilla
 // Las coordenadas de objetos, PNJ y eventos son de casilla (x, y).
 
+import { MAPS2 } from './maps2.js';
+
 export const MAPS = {
   casa: {
     name: 'Casa de Teodoro', palette: 'village', wallStyle: 'wood', base: '_', music: 'village',
-    ambient: { r: 20, g: 12, b: 24, a: 0.42 }, lantern: 40, indoor: true,
+    ambient: { r: 20, g: 12, b: 24, a: 0.42 }, dayAmbient: { r: 40, g: 28, b: 20, a: 0.18 }, lantern: 40, indoor: true,
     rows: [
       'WWWWWWWWWWWW',
       'WWWWWWWWWWWW',
@@ -36,13 +38,16 @@ export const MAPS = {
       { x: 3, y: 2, w: 2, text: 'Libros de tu abuelo: «Tratado de lentes y espejos», «Mareas del Mar Gris», «Cien noches en el faro».' },
       { x: 8, y: 2, w: 2, text: 'El fuego del hogar crepita. Al menos aquí dentro todavía hay luz.' },
     ],
-    npcs: [{ id: 'nara', look: 'nara', name: 'Nara', x: 7, y: 6, dir: 'left', talk: 'nara' }],
+    npcs: [
+      { id: 'nara', look: 'nara', name: 'Nara', x: 7, y: 6, dir: 'left', talk: 'nara' },
+      { id: 'teodoro', look: 'teodoro', name: 'Teodoro', x: 2, y: 5, dir: 'right', talk: 'teodoro_ch2', showIf: 'ch2' },
+    ],
     warps: [{ x: 5, y: 9, w: 2, to: 'aldea', tx: 6, ty: 19, dir: 'down', sfx: 'door' }],
   },
 
   aldea: {
     name: 'Aldea de Brisaval', palette: 'village', base: '.', music: 'village',
-    ambient: { r: 10, g: 14, b: 40, a: 0.52 }, lantern: 54,
+    ambient: { r: 10, g: 14, b: 40, a: 0.52 }, dayAmbient: { r: 70, g: 60, b: 80, a: 0.06 }, lantern: 54,
     rows: [
       'TTTTTTTTTTTTTTTT::TTTTTTTT~~TTTTTTTT',
       'TTTTTTTTTTTTTTTL::LTTTTTTT~~TTTTTTTT',
@@ -56,7 +61,7 @@ export const MAPS = {
       'TT..,....T:::::::::::..,,.~~f.::..TT',
       'TT."..T......::::::::...T.~~f.::..TT',
       'TT."....,....::::::::.....~~..::..TT',
-      'TT.,,....,...:::::::::::::==:::...TT',
+      'TT.,,....,...:::::::::::::==::::::::',
       'TT...R.......::::::::.."..~~......TT',
       'TT.T.........L..::..L...".~~......TT',
       'TT.........,T...::........~~.,,...TT',
@@ -80,6 +85,7 @@ export const MAPS = {
       { type: 'well', x: 16, y: 10, w: 2, h: 2 },
       { type: 'sign', x: 15, y: 7 },
       { type: 'sign', x: 22, y: 7 },
+      { type: 'sign', x: 33, y: 11 },
       { type: 'scarecrow', x: 31, y: 14 },
       { type: 'herbs', x: 32, y: 9 }, { type: 'herbs', x: 33, y: 9 }, { type: 'herbs', x: 32, y: 10 }, { type: 'herbs', x: 33, y: 10 },
       { type: 'herbs', x: 29, y: 9 }, { type: 'herbs', x: 29, y: 10 },
@@ -90,11 +96,12 @@ export const MAPS = {
     interact: [
       { x: 15, y: 7, text: '«Brisaval, la aldea del faro.\nMientras arda la Llama, volverá el día.»' },
       { x: 22, y: 7, text: '«Posada El Farol Viejo — camas, guisos y suministros.»' },
-      { x: 16, y: 10, w: 2, h: 2, text: 'El agua del pozo refleja un cielo sin luna. Las estrellas no se han movido en toda la noche.' },
+      { x: 16, y: 10, w: 2, h: 2, text: 'El agua del pozo refleja un cielo sin luna. Las estrellas no se han movido en toda la noche.', textCh2: 'El agua del pozo refleja un cielo azul pálido. Es raro: el sol apenas se ha movido desde el alba.' },
       { x: 31, y: 14, text: 'Un espantapájaros chamuscado. Tiene varias quemaduras recientes.' },
       { x: 10, y: 6, text: 'La puerta está cerrada. Dentro se oye a alguien rezar en voz baja.' },
       { x: 21, y: 19, text: 'La casa de Gil. Está cerrada; Gil anda por la plaza.' },
       { x: 31, y: 6, text: 'La casa de Mirel. La puerta está atrancada.' },
+      { x: 33, y: 11, text: '«Al este: Paso de Escarcha. Camino cerrado en invierno.»', textCh2: '«Al este: Paso de Escarcha.» Alguien ha tachado «cerrado en invierno».' },
     ],
     chests: [],
     sparkles: [
@@ -114,13 +121,17 @@ export const MAPS = {
       { x: 6, y: 18, to: 'casa', tx: 5, ty: 7, dir: 'up', sfx: 'door' },
       { x: 21, y: 6, to: 'posada', tx: 7, ty: 8, dir: 'up', sfx: 'door' },
       { x: 16, y: 0, w: 2, to: 'bosque', tx: 19, ty: 54, dir: 'up', cond: 'mirelJoined' },
+      { x: 35, y: 12, to: 'paso', tx: 1, ty: 22, dir: 'right', cond: 'ch2' },
     ],
-    triggers: [{ x: 16, y: 1, w: 2, h: 1, script: 'gate_block', unless: 'mirelJoined', repeat: true }],
+    triggers: [
+      { x: 16, y: 1, w: 2, h: 1, script: 'gate_block', unless: 'mirelJoined', repeat: true },
+      { x: 34, y: 12, w: 1, h: 1, script: 'east_block', unless: 'ch2', repeat: true },
+    ],
   },
 
   posada: {
     name: 'Posada El Farol Viejo', palette: 'village', wallStyle: 'wood', base: '_', music: 'village',
-    ambient: { r: 20, g: 12, b: 24, a: 0.36 }, lantern: 40, indoor: true,
+    ambient: { r: 20, g: 12, b: 24, a: 0.36 }, dayAmbient: { r: 40, g: 28, b: 20, a: 0.16 }, lantern: 40, indoor: true,
     rows: [
       'WWWWWWWWWWWWWWWW',
       'WWWWWWWWWWWWWWWW',
@@ -156,7 +167,7 @@ export const MAPS = {
 
   bosque: {
     name: 'Bosque Susurrante', palette: 'forest', base: '.', music: 'forest',
-    ambient: { r: 6, g: 12, b: 30, a: 0.66 }, lantern: 60, fireflies: true, wind: true, onEnter: 'forest_enter',
+    ambient: { r: 6, g: 12, b: 30, a: 0.66 }, dayAmbient: { r: 20, g: 40, b: 40, a: 0.3 }, lantern: 60, fireflies: true, wind: true, onEnter: 'forest_enter',
     rows: [
       '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
       '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
@@ -354,9 +365,11 @@ export const MAPS = {
     ],
     npcs: [
       { id: 'teodoro', look: 'teodoro', name: 'Teodoro', x: 5, y: 8, dir: 'down', ko: true, talk: 'teodoro', hideIf: 'dawn' },
-      { id: 'teodoro2', look: 'teodoro', name: 'Teodoro', x: 5, y: 8, dir: 'right', talk: 'teodoro_after', showIf: 'dawn' },
+      { id: 'teodoro2', look: 'teodoro', name: 'Teodoro', x: 5, y: 8, dir: 'right', talk: 'teodoro_after', showIf: 'dawn', hideIf: 'ch2' },
     ],
     warps: [{ x: 8, y: 12, to: 'faro', tx: 12, ty: 4, dir: 'down' }],
-    onEnter: 'boss_intro',
+    onEnter: 'cima_enter',
   },
 };
+
+Object.assign(MAPS, MAPS2);
