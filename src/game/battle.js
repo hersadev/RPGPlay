@@ -961,7 +961,8 @@ export class BattleScene {
     if (this.result) return;
     this.result = result;
     for (const u of this.party) { u.m.status = { ...u.status }; delete u.m.status.sleep; }
-    for (const m of G.party) if (m.hp <= 0) m.status = {};
+    // los caídos se levantan con 1 PV al acabar el combate
+    for (const m of G.party) if (m.hp <= 0) { m.status = {}; m.hp = 1; }
     this.game.endBattle(result);
   }
 
