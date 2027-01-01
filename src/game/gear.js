@@ -21,6 +21,30 @@ export function equipPiece(m, slot, id, fromBag = true) {
   m.setEquip(slot, id);
 }
 
+/** Lo que paga una tienda por una pieza: la mitad de su precio. */
+export const sellPrice = (id) => Math.floor(((ITEMS[id] && ITEMS[id].price) || 0) / 2);
+
+/** ¿Mejoraría a alguien del grupo respecto a lo que lleva puesto? */
+export function usefulToParty(id) {
+  const it = ITEMS[id];
+  return !!it && G.party.some((m) => m.canEquip(id) && gearScore(m, id) > gearScore(m, m.equip[it.kind]));
+}
+
+/**
+ * Vende de la bolsa una copia de cada pieza de la lista que ya no le sirve a nadie del grupo.
+ * Devuelve { sold: [ids], gold }.
+ */
+export function sellOld(ids) {
+  const sold = [];
+  let gold = 0;
+  for (const id of ids) {
+    if (!G.has(id) || sellPrice(id) <= 0 || usefulToParty(id)) continue;
+    G.removeItem(id); gold += sellPrice(id); sold.push(id);
+  }
+  G.gold += gold;
+  return { sold, gold };
+}
+
 const gcd = (a, b) => (b ? gcd(b, a % b) : a);
 
 /**

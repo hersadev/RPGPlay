@@ -12,7 +12,7 @@ import { makeCanvas, ctx2d, mix } from '../engine/gfx.js';
 import { objective } from './quests.js';
 import { drawWindow, drawCursor, drawBar, ListMenu, THEMES } from './ui.js';
 import { G } from './state.js';
-import { gearScore, equipPiece } from './gear.js';
+import { gearScore, equipPiece, sellOld } from './gear.js';
 
 // ------------------------------------------------------------------ Configuración
 const TEXT_SPEEDS = ['Lenta', 'Normal', 'Rápida', 'Instantánea'];
@@ -447,7 +447,13 @@ export class MenuScene {
     if (r === 'cancel') { this.mode = 'pick'; return; }
     if (r !== 'confirm') return;
     const slot = this.eqSlots.current.value;
-    if (slot === 'optimize') { this.optimize(this.eqMember); this.refreshSlots(); sfx('item'); return; }
+    if (slot === 'optimize') {
+      const { sold, gold } = sellOld(this.optimize(this.eqMember));
+      this.refreshSlots();
+      if (sold.length) { sfx('coin'); this.say(sold.length === 1 ? `Vendes ${ITEMS[sold[0]].name} por ${gold}.` : `Vendes ${sold.length} piezas viejas por ${gold}.`); }
+      else sfx('item');
+      return;
+    }
     this.eqSlot = slot;
     this.eqList = new ListMenu(this.candidates(slot), { rows: 6 });
     if (!this.eqList.items.length) { sfx('buzzer'); return; }
@@ -467,13 +473,18 @@ export class MenuScene {
 
   score(m, id) { return gearScore(m, id); }
 
+  /** Equipa lo mejor de la bolsa; devuelve las piezas que se ha quitado. */
   optimize(m) {
+    const removed = [];
     for (const slot of ['weapon', 'armor', 'acc']) {
       const options = Object.keys(G.items).filter((id) => ITEMS[id] && ITEMS[id].kind === slot && m.canEquip(id));
       let best = m.equip[slot], bestScore = this.score(m, best);
       for (const id of options) { const sc = this.score(m, id); if (sc > bestScore) { best = id; bestScore = sc; } }
-      if (best !== m.equip[slot]) this.equipItem(m, slot, best);
+      if (best === m.equip[slot]) continue;
+      if (m.equip[slot]) removed.push(m.equip[slot]);
+      this.equipItem(m, slot, best);
     }
+    return removed;
   }
 
   // --------------------------------------------------- dibujo
@@ -716,7 +727,7 @@ export class MenuScene {
     else {
       const slot = this.eqSlots.current && this.eqSlots.current.value;
       const id = slot && slot !== 'optimize' ? m.equip[slot] : null;
-      const text = slot === 'optimize' ? 'Equipa automáticamente lo mejor que lleváis.' : id ? ITEMS[id].desc : 'Nada equipado.';
+      const text = slot === 'optimize' ? 'Equipa lo mejor que lleváis y vende lo que ya no le sirve a nadie.' : id ? ITEMS[id].desc : 'Nada equipado.';
       wrap(text, 150).forEach((l, i) => drawText(ctx, l, 10, 114 + i * 11, { color: '#c8cae0' }));
     }
     // vista previa: así se ve ahora y así se vería con la pieza elegida

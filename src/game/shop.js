@@ -8,14 +8,13 @@ import { ITEMS, SHOP } from '../data/db.js';
 import { charSprites } from '../art/sprites.js';
 import { drawWindow, ListMenu } from './ui.js';
 import { G } from './state.js';
-import { idealPlan, applyPlan } from './gear.js';
+import { idealPlan, applyPlan, sellPrice } from './gear.js';
 
 const KIND_ICON = { item: '●', weapon: '↑', armor: '■', acc: '★' };
 const MAIN_STAT = { weapon: ['atk', 'mag'], armor: ['def', 'res'], acc: ['def', 'res', 'spd', 'mag', 'hp'] };
 const STAT_SHORT = { hp: 'PV', mp: 'PM', atk: 'Ata', def: 'Def', mag: 'Mag', res: 'Res', spd: 'Vel' };
 const SLOT_NAME = { weapon: 'Arma', armor: 'Armadura', acc: 'Accesorio' };
 const IDEAL = '@ideal';
-const sellPrice = (id) => Math.floor((ITEMS[id].price || 0) / 2);
 const planCost = (plan) => plan.reduce((a, p) => a + p.price, 0);
 
 export class ShopScene {

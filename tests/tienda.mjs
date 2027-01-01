@@ -1,5 +1,6 @@
 // Prueba «Equipo ideal» de la tienda: que no gaste más de lo que hay, que aproveche lo que ya
 // está en la bolsa, que equipe lo comprado y que no proponga nada cuando ya lleváis lo mejor.
+// También que «Óptimo» del menú venda lo que se quita si ya no le sirve a nadie.
 // Uso: node tests/tienda.mjs   (las capturas quedan en tests/capturas/)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -55,6 +56,40 @@ await foto('3_todo');
 e = await estado();
 comprobar(e.plan.length === 0, 'después de comprarlo todo no propone nada más');
 comprobar(e.equipo.yara.weapon === 'daga_acero' && e.equipo.mirel.weapon === 'baculo_cristal', 'cada uno lleva el arma de su tipo');
+
+console.log('Óptimo del menú vende lo viejo');
+await ev(async () => {
+  const { G } = await import('/src/game/state.js');
+  const { MenuScene } = await import('/src/game/menu.js');
+  const g = window.__game;
+  g.pop();
+  G.newGame(); G.addMember('bram');
+  // Aren estrena espada y jubón; su espada corta y su ropa no mejoran a nadie y se venden.
+  G.gold = 0; G.items = { espada_hierro: 1, jubon: 1 };
+  const menu = g.push(new MenuScene(g));
+  menu.openEquip(G.party[0]);
+  menu.eqSlots.index = menu.eqSlots.items.findIndex((it) => it.value === 'optimize');
+});
+await tecla('KeyZ');
+await foto('4_optimo');
+e = await ev(() => { const G = window.__G; return { oro: G.gold, bolsa: { ...G.items }, aren: { ...G.party[0].equip }, msg: window.__game.top.msg && window.__game.top.msg.text }; });
+comprobar(e.aren.weapon === 'espada_hierro' && e.aren.armor === 'jubon', 'equipa lo mejor de la bolsa');
+comprobar(!e.bolsa.espada_corta && !e.bolsa.ropa, 'vende la espada y la ropa que ya no sirven a nadie');
+comprobar(e.oro === 30 + 20, `cobra la mitad de su precio (${e.oro})`);
+comprobar(/Vendes 2 piezas/.test(e.msg || ''), `lo avisa: «${e.msg}»`);
+
+await ev(async () => {
+  const { G } = await import('/src/game/state.js');
+  const g = window.__game, menu = g.top;
+  menu.msg = null;
+  // Una cota que le vendría mejor a Bram que su hábito no se vende aunque Aren la deje.
+  G.gold = 0; G.items = { loriga: 1 }; G.party[0].equip.armor = 'cota';
+  menu.openEquip(G.party[0]);
+  menu.eqSlots.index = menu.eqSlots.items.findIndex((it) => it.value === 'optimize');
+});
+await tecla('KeyZ');
+e = await ev(() => { const G = window.__G; return { oro: G.gold, bolsa: { ...G.items } }; });
+comprobar(e.bolsa.cota === 1 && e.oro === 0, 'guarda lo que todavía le sirve a otro del grupo');
 
 comprobar(!errores.length, 'sin errores en la consola' + (errores.length ? ': ' + errores.join(' | ') : ''));
 const fallos = resumen();
