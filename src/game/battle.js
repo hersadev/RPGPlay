@@ -1058,6 +1058,7 @@ export class BattleScene {
     yield 0.5;
     Music.play('fanfare', { restart: true });
     for (const u of this.aliveParty) { u.pose = 'victory'; u.poseT = 0; }
+    for (const e of this.enemies) G.set('seen:' + e.eid); // para el bestiario
     const exp = this.enemies.reduce((a, e) => a + e.d.exp, 0);
     const gold = this.enemies.reduce((a, e) => a + e.d.gold, 0);
     const drops = [];
@@ -1218,10 +1219,24 @@ export class BattleScene {
     }
     if (u.flash > 0) ctx.drawImage(s.white[0], Math.round(x), Math.round(y));
     if (u.defending) { ctx.fillStyle = 'rgba(143,208,255,0.35)'; ctx.fillRect(Math.round(x) - 2, Math.round(y) + 6, 3, 14); }
-    if (u.asleep) drawText(ctx, 'z', x + 14, y - 4 - (Math.floor(this.t * 2) % 2) * 2, { color: COLORS.p });
-    if (u.buffs.atkUp) drawText(ctx, '↑', x - 4, y + 2, { color: COLORS.r });
-    if (u.buffs.protect) drawText(ctx, '●', x - 4, y + 10, { color: COLORS.b });
-    if (u.status.poison) drawText(ctx, '●', x + 16, y + 10, { color: '#9aff6a' });
+    if (u.asleep) drawText(ctx, 'ᶻ', x + 14, y - 4 - (Math.floor(this.t * 2) % 2) * 2, { color: COLORS.p });
+  }
+
+  /** Iconos de estado de una unidad: veneno, sueño, ataque aumentado y protección. */
+  statusIcons(u) {
+    const out = [];
+    if (u.status.poison) out.push(['♦', '#9aff6a']);
+    if (u.asleep) out.push(['ᶻ', COLORS.p]);
+    if (u.buffs.atkUp) out.push(['↑', COLORS.r]);
+    if (u.buffs.protect) out.push(['◆', COLORS.b]);
+    return out;
+  }
+
+  /** Dibuja los iconos en fila hacia la izquierda desde (x, y), o hacia la derecha si rtl es falso. */
+  drawStatus(ctx, u, x, y, rtl = false) {
+    const icons = this.statusIcons(u);
+    const bob = u.asleep ? (Math.floor(this.t * 2) % 2) : 0;
+    icons.forEach(([ch, color], i) => drawText(ctx, ch, rtl ? x - i * 7 : x + i * 7, y - (ch === 'ᶻ' ? bob : 0), { color }));
   }
 
   drawEnemy(ctx, e) {
@@ -1257,8 +1272,7 @@ export class BattleScene {
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     }
     if (e.flash > 0) ctx.drawImage(silhouetteCache(img, '#ffffff'), x, y);
-    if (e.asleep) drawText(ctx, 'z', x + img.width, y - 2 - (Math.floor(this.t * 2) % 2) * 2, { color: COLORS.p });
-    if (e.status.poison) drawText(ctx, '●', x + img.width - 2, y + 6, { color: '#9aff6a' });
+    this.drawStatus(ctx, e, x + img.width - 2, y - 2, true);
     if (e.buffs.atkUp) drawText(ctx, '↑', x - 6, y + 2, { color: COLORS.r });
     if (e.analyzed) drawBar(ctx, Math.round(e.hx - 12), y - 5, 24, e.hp / e.maxHp, '#ff7a6b', '#2a1020', 1);
   }
@@ -1418,6 +1432,7 @@ export class BattleScene {
       const active = this.menu && this.menu.unit === u;
       const col = !u.alive ? '#8a5060' : active ? COLORS.g : COLORS.w;
       drawText(ctx, u.name, 122, y, { color: col });
+      if (u.alive) this.drawStatus(ctx, u, 126 + measure(u.name), y);
       if (active) drawCursor(ctx, 112, y);
       const hpCol = !u.alive ? '#ff7a6b' : u.hp / u.maxHp < 0.25 ? COLORS.g : COLORS.w;
       drawText(ctx, String(u.hp), 205, y, { color: hpCol, align: 'right' });

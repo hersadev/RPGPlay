@@ -311,12 +311,46 @@ function wall(P, ox, oy, x, y, n, style, outdoor) {
     }
     P.r(ox, oy, T, 1, '#767a90');
     P.r(ox, oy + T - 2, T, 1, '#2a2834'); P.r(ox, oy + T - 1, T, 1, '#1c1a24');
+    if (outdoor) weathering(P, ox, oy, x, y);
   } else {
     P.r(ox, oy, T, T, '#a07850');
     for (let i = 0; i < T; i += 4) { P.r(ox + i, oy, 1, T, '#7a5636'); P.r(ox + i + 1, oy, 1, T, '#b08860'); }
     P.r(ox, oy, T, 2, '#5d3c24');
     P.r(ox, oy + T - 4, T, 4, '#6b4628');
     P.r(ox, oy + T - 4, T, 1, '#8a5c38');
+  }
+}
+
+/** Desgaste de los muros a la intemperie: grietas, enredaderas, sillares caídos y manchas de humedad. */
+function weathering(P, ox, oy, x, y) {
+  const h = hash(x, y, 61);
+  if (h < 0.22) {
+    // grieta en zigzag
+    let cx = ox + 3 + Math.floor(hash(x, y, 62) * 10), cy = oy + 1;
+    while (cy < oy + 12) {
+      P.p(cx, cy, '#24242e'); P.p(cx + 1, cy, '#3a3a48');
+      cy++; if (hash(cx, cy, 63) < 0.45) cx += hash(cx, cy, 64) < 0.5 ? -1 : 1;
+    }
+  } else if (h < 0.42) {
+    // enredadera que cuelga desde arriba
+    const n = 2 + Math.floor(hash(x, y, 65) * 3);
+    for (let k = 0; k < n; k++) {
+      const vx = ox + 1 + Math.floor(hash(x, y, 66 + k) * 14), len = 4 + Math.floor(hash(x, y, 70 + k) * 9);
+      for (let j = 0; j < len; j++) {
+        const sx = vx + (j % 4 === 3 ? 1 : 0);
+        P.p(sx, oy + j, j % 3 ? '#3e5a30' : '#5a7a3e');
+        if (j % 3 === 1) P.p(sx + 1, oy + j, '#6a8a46');
+      }
+    }
+  } else if (h < 0.54) {
+    // sillar caído: hueco oscuro con el borde iluminado
+    const bx = ox + (hash(x, y, 75) < 0.5 ? 1 : 8), by = oy + 4 + (hash(x, y, 76) < 0.5 ? 0 : 4);
+    P.r(bx, by, 7, 3, '#1e1e28'); P.r(bx, by + 3, 7, 1, '#6a6c7e');
+  } else if (h < 0.66) {
+    // mancha de humedad
+    for (let j = 0; j < 7; j++) for (let i = 0; i < 6; i++) {
+      if (hash(ox + i, oy + j, 77) < 0.55 - j * 0.06) P.p(ox + 5 + i, oy + 8 + j - 2, '#3f4350');
+    }
   }
 }
 
@@ -949,6 +983,22 @@ function brokenPillar() {
   }));
 }
 
+/** Boca de una entrada: oscuridad que se espesa hacia el fondo, con jambas de piedra. */
+function doorway(w, h) {
+  return paint(w * 16, h * 16, (P) => {
+    const W2 = w * 16, H2 = h * 16;
+    for (let y = 0; y < H2; y++) {
+      const k = 1 - y / H2; // más oscuro arriba, al fondo del pasillo
+      const c = k > 0.75 ? '#06050a' : k > 0.5 ? '#0d0b14' : k > 0.25 ? '#16141e' : '#22202c';
+      P.r(2, y, W2 - 4, 1, c);
+    }
+    // escalones que bajan hacia la oscuridad
+    for (let i = 0; i < 3; i++) { const yy = H2 - 4 - i * 5; P.r(3 + i * 2, yy, W2 - 6 - i * 4, 1, i ? '#2e2c3a' : '#44424f'); }
+    P.r(0, 0, 2, H2, '#4a4c5a'); P.r(W2 - 2, 0, 2, H2, '#33343f');
+    P.r(0, 0, W2, 2, '#2a2a34');
+  });
+}
+
 function campfire(f) {
   return finish(paint(16, 16, (P) => {
     P.line(2, 14, 13, 10, '#5d3e26'); P.line(3, 10, 14, 14, '#6b4628');
@@ -1034,6 +1084,7 @@ export function objectArt(type, opts = {}) {
     case 'brokenPillar': return cached('brokenPillar', () => ({ frames: [brokenPillar()], ox: -1, oy: -8 }));
     case 'campfire': return cached('campfire', () => ({ frames: [0, 1, 2, 3].map(campfire), ox: -1, oy: -2, fps: 8, light: { x: 8, y: 6, r: 70, c: [255, 150, 70], i: 1, flicker: true } }));
     case 'altar': return cached('altar', () => ({ frames: [altar()], ox: -1, oy: -10, w: 3, h: 1 }));
+    case 'doorway': return cached(`doorway:${opts.w}:${opts.h}`, () => ({ frames: [doorway(opts.w || 3, opts.h || 2)], ox: 0, oy: 0, ground: true, solid: false, w: opts.w || 3, h: opts.h || 2 }));
     case 'sparkle': return cached('sparkle', () => ({ frames: [0, 1, 2, 3].map(sparkle), ox: 4, oy: 4, fps: 6, solid: false }));
     default: return null;
   }

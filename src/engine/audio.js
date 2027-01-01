@@ -289,6 +289,13 @@ const SFX = {
   buzzer: () => { tone('square', 140, 120, 0.16, 0.08, 0, 'p50'); },
   talk: () => tone('square', 660 + Math.random() * 60, 660, 0.018, 0.025, 0, 'p50'),
   step: () => noise(0.04, 0.03, 'lowpass', 700),
+  // pasos según el suelo: nieve crujiente, piedra seca, madera hueca y hierba suave
+  stepSnow: () => { noise(0.07, 0.035, 'bandpass', 2600, 1800, 0, 0.8); noise(0.05, 0.02, 'lowpass', 500, 300, 0.015); },
+  stepStone: () => { noise(0.03, 0.04, 'bandpass', 1800, 1200, 0, 2.5); tone('triangle', 190, 150, 0.03, 0.015); },
+  stepWood: () => { tone('triangle', 150, 110, 0.06, 0.03); noise(0.03, 0.02, 'lowpass', 900); },
+  stepGrass: () => noise(0.05, 0.022, 'bandpass', 1400, 900, 0, 0.7),
+  mirror: () => { noise(0.12, 0.05, 'bandpass', 700, 500, 0, 3); tone('square', 330, 300, 0.05, 0.03, 0.02, 'p25'); tone('triangle', 1320, 1320, 0.12, 0.03, 0.08); },
+  beam: () => { arpeggio(['E5', 'B5', 'E6', 'G#6', 'B6', 'E7'], 0.06, 'sine', 0.08); tone('triangle', 660, 1320, 0.9, 0.05, 0.1); noise(0.8, 0.03, 'highpass', 5000, 9000, 0.1); },
   door: () => { noise(0.18, 0.12, 'lowpass', 600, 200); tone('square', 120, 90, 0.12, 0.05, 0.05, 'p50'); },
   chest: () => { noise(0.08, 0.08, 'lowpass', 900, 300); arpeggio(['C5', 'E5', 'G5', 'C6'], 0.06, 'square', 0.06, 'p25'); },
   item: () => arpeggio(['G5', 'B5', 'D6'], 0.07, 'square', 0.06, 'p25'),

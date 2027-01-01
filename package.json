@@ -1,0 +1,16 @@
+{
+  "name": "ecos-del-alba",
+  "private": true,
+  "type": "module",
+  "description": "JRPG de pixel art para el navegador. El juego no necesita instalar nada: esto sólo sirve para las pruebas.",
+  "scripts": {
+    "test": "npm run test:mapas && npm run test:partida",
+    "test:mapas": "node tests/mapas.mjs",
+    "test:partida": "node tests/partida.mjs",
+    "test:combates": "node tests/combates.mjs",
+    "navegador": "playwright-core install --only-shell chromium"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}

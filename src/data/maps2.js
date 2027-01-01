@@ -158,6 +158,7 @@ export const MAPS2 = {
       'TTTTTTTTTTTTTTTTTTT::TTTTTTTTTTTTTTTTTTT',
     ],
     objects: [
+      { type: 'doorway', x: 18, y: 5, w: 3, h: 2 },
       { type: 'sealDoor', x: 18, y: 7, hideIf: 'ostraelDoor' },
       { type: 'mural', x: 13, y: 7, scene: 0 },
       { type: 'mural', x: 24, y: 7, scene: 1 },

@@ -246,7 +246,7 @@ export const MAPS = {
     npcs: [
       { id: 'bram', look: 'bram', name: 'Bram', x: 12, y: 27, dir: 'down', talk: 'bram_idle', hideIf: 'bramJoined' },
       { id: 'lobo1', look: 'wolfnpc', x: 10, y: 27, dir: 'right', hideIf: 'bramJoined' },
-      { id: 'lobo2', look: 'wolfnpc', x: 14, y: 27, dir: 'left', hideIf: 'bramJoined' },
+      { id: 'lobo2', look: 'wolfnpc', x: 14, y: 26, dir: 'left', hideIf: 'bramJoined' },
       { id: 'lobo3', look: 'wolfnpc', x: 12, y: 25, dir: 'down', hideIf: 'bramJoined' },
     ],
     enemies: [

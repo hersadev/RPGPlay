@@ -185,7 +185,7 @@ export class TitleScene {
       if (r !== 'confirm') return;
       const v = this.menu.current.value;
       if (v === 'new') this.game.newGame();
-      else if (v === 'continue') this.game.loadGame(Saves.latest());
+      else if (v === 'continue') this.game.loadGame(Saves.latest(true));
       else if (v === 'load') { this.slots = new SlotPanel('load'); this.mode = 'load'; }
       else if (v === 'config') { this.config = new ConfigPanel(() => this.game.resize()); this.mode = 'config'; }
     } else if (this.mode === 'load') {
@@ -365,7 +365,7 @@ export class EndingScene {
     Music.play('dawn');
     this.stats = [
       ['Tiempo de juego', fmtTime(G.playTime)],
-      ['Nivel de Aren', String(G.party[0].level)],
+      ['Nivel de Aren', String((G.member('aren') || G.party[0]).level)],
       ['Combates', String(G.battles)],
       ['Pasos', String(G.steps)],
       ['Monedas', String(G.gold)],

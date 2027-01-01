@@ -278,7 +278,18 @@ const EV = {
   },
 
   *pedestal(f, id) {
-    if (G.flag('beamOn:' + id)) { yield* f.say(null, 'Del pedestal brota un haz de luz dorada.'); return; }
+    if (G.flag('beamOn:' + id)) {
+      const b = (f.map.def.beams || []).find((x) => x.id === id);
+      if (!b || G.flag(b.solved)) { yield* f.say(null, 'Del pedestal brota un haz de luz dorada.'); return; }
+      // Si alguien se lía girando espejos, aquí puede dejarlos como estaban al llegar.
+      const r = yield* f.ask(null, 'Del pedestal brota un haz de luz dorada. ¿Devolver los espejos a su posición inicial?', ['Recolocar los espejos', 'Dejarlos así'], 1);
+      if (r !== 0) return;
+      for (const o of f.map.objects) if (o.type === 'mirror') delete G.flags['mirror:' + o.id];
+      sfx('mirror');
+      f.flash('#fff6d0', 0.3);
+      yield* f.toastGen('Los espejos vuelven a su posición inicial.');
+      return;
+    }
     yield* f.say(null, 'Un pedestal de piedra con una cavidad en forma de llama. Dentro hay restos de hollín muy antiguo.');
     if (!G.has('lente')) { yield* f.say(null, 'Haría falta una luz muy concentrada para encenderlo.'); return; }
     yield* f.say('Aren', 'La lente del abuelo... A ver si encaja en el farol.');
@@ -291,7 +302,7 @@ const EV = {
     yield* f.say(null, '¡La luz del farol atraviesa la lente y prende el pedestal! Un haz dorado sale disparado.');
     if (!G.flag('beamTip')) {
       G.set('beamTip');
-      yield* f.tip('Examina los {g}espejos{/} para girarlos. Guía el haz de luz hasta el {g}cristal{/}.');
+      yield* f.tip('Examina los {g}espejos{/} para girarlos. Guía el haz de luz hasta el {g}cristal{/}. Si te lías, examina el pedestal para recolocarlos.');
     }
     yield* EV.check_beam(f, id);
   },
@@ -300,7 +311,7 @@ const EV = {
     const b = (f.map.def.beams || [])[0];
     if (b && G.flag(b.solved)) { yield* f.say(null, 'El espejo ha quedado fijo en su sitio.'); return; }
     G.flags['mirror:' + mid] = mirrorState(f, mid) ? 0 : 1;
-    sfx('cursor');
+    sfx('mirror');
     if (!b || !G.flag('beamOn:' + b.id)) {
       if (!G.flag('mirrorTalk')) { G.set('mirrorTalk'); yield* f.say(null, 'Un espejo de bronce montado sobre un eje. Gira con un chirrido.'); }
       return;
@@ -314,7 +325,7 @@ const EV = {
     if (!b || G.flag(b.solved) || !G.flag('beamOn:' + id)) return;
     if (!f.map.traceBeam(b).hit) return;
     yield 0.4;
-    sfx('light');
+    sfx('beam');
     G.set(b.solved);
     f.flash('#fff6d0', 0.6);
     yield 0.6;

@@ -3,10 +3,13 @@ import { W, H, fmtTime, clamp } from '../engine/util.js';
 import { input } from '../engine/input.js';
 import { sfx, Audio } from '../engine/audio.js';
 import { drawText, measure, COLORS, wrap } from '../engine/font.js';
-import { Settings, Saves, Cloud, SYNC_URL } from '../engine/save.js';
-import { ITEMS, SKILLS, STAT_NAMES, CHARS, ELEMENTS } from '../data/db.js';
+import { Settings, Saves, Cloud, SYNC_URL, AUTO } from '../engine/save.js';
+import { ITEMS, SKILLS, STAT_NAMES, CHARS, ELEMENTS, ENEMIES } from '../data/db.js';
 import { MAPS } from '../data/maps.js';
-import { charSprites, memberSprites, battlePose } from '../art/sprites.js';
+import { charSprites, memberSprites, battlePose, enemyStill } from '../art/sprites.js';
+import { PALETTES } from '../art/tiles.js';
+import { makeCanvas, ctx2d, mix } from '../engine/gfx.js';
+import { objective } from './quests.js';
 import { drawWindow, drawCursor, drawBar, ListMenu, THEMES } from './ui.js';
 import { G } from './state.js';
 
@@ -109,8 +112,17 @@ export function slotSummary(d) {
 }
 
 export class SlotPanel {
-  constructor(mode) { this.mode = mode; this.index = Math.max(0, Saves.latest()); this.refresh(); }
-  refresh() { this.slots = []; for (let i = 0; i < Saves.count; i++) this.slots.push(slotSummary(Saves.load(i))); }
+  constructor(mode) {
+    this.mode = mode;
+    this.refresh();
+    this.index = Math.max(0, this.keys.indexOf(Saves.latest(mode === 'load')));
+  }
+  refresh() {
+    // Al cargar también aparece el autoguardado, si lo hay; al guardar, sólo las ranuras normales.
+    this.keys = [...Array(Saves.count).keys()];
+    if (this.mode === 'load' && Saves.load(AUTO)) this.keys.unshift(AUTO);
+    this.slots = this.keys.map((k) => slotSummary(Saves.load(k)));
+  }
   update() {
     const n = this.slots.length;
     if (input.repeat('up')) { this.index = (this.index + n - 1) % n; sfx('cursor'); }
@@ -120,25 +132,47 @@ export class SlotPanel {
       input.consume('confirm');
       if (this.mode === 'load' && !this.slots[this.index]) { sfx('buzzer'); return null; }
       sfx('confirm');
-      return { action: 'pick', slot: this.index };
+      return { action: 'pick', slot: this.keys[this.index] };
     }
     return null;
   }
   render(ctx, x, y, w) {
+    // con el autoguardado hay cuatro filas: se estrechan para que quepan
+    const tight = this.slots.length > 3;
+    const rowH = tight ? 38 : 44, boxH = tight ? 37 : 40;
+    const [l1, l2, l3] = tight ? [5, 15, 25] : [7, 19, 29];
     this.slots.forEach((s, i) => {
-      const yy = y + i * 44;
-      drawWindow(ctx, x, yy, w, 40);
-      drawText(ctx, `Ranura ${i + 1}`, x + 18, yy + 7, { color: i === this.index ? COLORS.g : COLORS.d });
-      if (!s) { drawText(ctx, '— Vacía —', x + 18, yy + 21, { color: '#7a7c98' }); }
+      const yy = y + i * rowH, key = this.keys[i];
+      drawWindow(ctx, x, yy, w, boxH);
+      drawText(ctx, key === AUTO ? 'Autoguardado' : `Ranura ${key + 1}`, x + 18, yy + l1, { color: i === this.index ? COLORS.g : key === AUTO ? COLORS.b : COLORS.d });
+      if (!s) { drawText(ctx, '— Vacía —', x + 18, yy + l2 + 2, { color: '#7a7c98' }); }
       else {
-        s.party.forEach((id, k) => ctx.drawImage(charSprites(id).down[0], x + w - 70 + k * 18, yy + 9));
-        drawText(ctx, `${s.name}  Nv ${s.level}`, x + 18, yy + 19);
-        drawText(ctx, s.map + (s.cleared ? `  {g}${'★'.repeat(s.cleared)}{/}` : ''), x + 18, yy + 29, { color: '#c8cae0' });
-        drawText(ctx, s.time, x + w - 76, yy + 7, { color: '#c8cae0', align: 'right' });
+        s.party.forEach((id, k) => ctx.drawImage(charSprites(id).down[0], x + w - 86 + k * 18, yy + l1 + 2));
+        drawText(ctx, `${s.name}  Nv ${s.level}`, x + 18, yy + l2);
+        drawText(ctx, s.map + (s.cleared ? `  {g}${'★'.repeat(s.cleared)}{/}` : ''), x + 18, yy + l3, { color: '#c8cae0' });
+        drawText(ctx, s.time, x + w - 90, yy + l1, { color: '#c8cae0', align: 'right' });
       }
-      if (i === this.index) drawCursor(ctx, x + 5, yy + 7);
+      if (i === this.index) drawCursor(ctx, x + 5, yy + l1);
     });
   }
+}
+
+// ------------------------------------------------------------------ Minimapa
+/** Dibuja el mapa a razón de s píxeles por casilla: suelo por colores y obstáculos oscurecidos. */
+function miniMap(map, s) {
+  const pal = PALETTES[map.palette] || PALETTES.village;
+  const GROUND = {
+    '.': pal.g1, ',': pal.g1, '"': pal.g2, ':': pal.d1, '=': pal.t3, '~': pal.w2, '_': '#8a6442',
+    o: map.palette === 'village' ? '#6a6c7a' : '#62646f', r: '#8a3a3a', W: '#24242e', x: '#05040a', n: '#0a0c1e', c: '#6b4a30',
+  };
+  const c = makeCanvas(map.w * s, map.h * s), g = ctx2d(c);
+  for (let y = 0; y < map.h; y++) for (let x = 0; x < map.w; x++) {
+    const ch = map.groundAt(x, y);
+    let col = GROUND[ch] || '#05040a';
+    if (map.isSolid(x, y) && ch !== 'W' && ch !== 'x' && ch !== 'n' && ch !== '~') col = mix(col, '#000000', 0.5);
+    g.fillStyle = col; g.fillRect(x * s, y * s, s, s);
+  }
+  return c;
 }
 
 // ------------------------------------------------------------------ Menú de pausa
@@ -147,6 +181,9 @@ const CMDS = [
   { label: 'Técnicas', value: 'skills' },
   { label: 'Equipo', value: 'equip' },
   { label: 'Estado', value: 'status' },
+  { label: 'Orden', value: 'order' },
+  { label: 'Mapa', value: 'map' },
+  { label: 'Bestiario', value: 'bestiary' },
   { label: 'Configuración', value: 'config' },
   { label: 'Guardar', value: 'save' },
   { label: 'Ir al título', value: 'title' },
@@ -193,6 +230,11 @@ export class MenuScene {
     const v = this.cmd.current.value;
     if (v === 'items') this.openItems();
     else if (v === 'skills' || v === 'equip' || v === 'status') { this.next = v; this.mode = 'pick'; }
+    else if (v === 'order') {
+      if (G.party.length < 2) { sfx('buzzer'); this.say('Todavía viajas solo.'); return; }
+      this.swapFrom = -1; this.memberIdx = 0; this.mode = 'order';
+    } else if (v === 'map') { this.mini = null; this.mode = 'map'; }
+    else if (v === 'bestiary') this.openBestiary();
     else if (v === 'config') { this.config = new ConfigPanel(() => this.game.resize()); this.mode = 'config'; }
     else if (v === 'save') {
       if (G.flag('noSave')) { sfx('buzzer'); this.say('Ahora no puedes guardar.'); return; }
@@ -222,6 +264,46 @@ export class MenuScene {
   }
 
   u_config() { if (this.config.update() === 'close') this.mode = 'main'; }
+
+  // --------------------------------------------------- orden del grupo
+  u_order() {
+    const n = G.party.length;
+    if (input.repeat('up')) { this.memberIdx = (this.memberIdx + n - 1) % n; sfx('cursor'); }
+    if (input.repeat('down')) { this.memberIdx = (this.memberIdx + 1) % n; sfx('cursor'); }
+    if (input.pressed('cancel')) {
+      input.consume(); sfx('cancel');
+      if (this.swapFrom >= 0) this.swapFrom = -1; else this.mode = 'main';
+      return;
+    }
+    if (!input.pressed('confirm')) return;
+    input.consume();
+    if (this.swapFrom < 0) { this.swapFrom = this.memberIdx; sfx('confirm'); return; }
+    const a = this.swapFrom, b = this.memberIdx;
+    this.swapFrom = -1;
+    if (a === b) { sfx('cancel'); return; }
+    [G.party[a], G.party[b]] = [G.party[b], G.party[a]];
+    sfx('confirm');
+    const f = this.game.field;
+    if (f) f.syncParty();
+  }
+
+  // --------------------------------------------------- mapa
+  u_map() {
+    if (input.pressed('cancel') || input.pressed('confirm') || input.pressed('menu')) { input.consume(); sfx('cancel'); this.mode = 'main'; }
+  }
+
+  // --------------------------------------------------- bestiario
+  openBestiary() {
+    const seen = Object.keys(ENEMIES).filter((id) => G.flag('seen:' + id) || G.flag('scan:' + id));
+    if (!seen.length) { sfx('buzzer'); this.say('Todavía no has vencido a ningún enemigo.'); return; }
+    this.bestiary = new ListMenu(seen.map((id) => ({ label: ENEMIES[id].name, value: id, color: G.flag('scan:' + id) ? COLORS.w : '#a8aac4' })), { rows: 13 });
+    this.mode = 'bestiary';
+  }
+
+  u_bestiary() {
+    const r = this.bestiary.update();
+    if (r === 'cancel') this.mode = 'main';
+  }
 
   u_save() {
     const r = this.slots.update();
@@ -454,13 +536,18 @@ export class MenuScene {
   r_main(ctx) {
     const k = this.open;
     const ox = Math.round((1 - k) * -30);
-    const slots = Math.max(3, G.party.length), compact = slots > 3;
-    const cardH = Math.floor(176 / slots);
+    // Las fichas dejan sitio abajo para la barra del objetivo.
+    const slots = Math.max(3, G.party.length);
+    const cardH = Math.floor(152 / slots), compact = cardH < 56;
+    const pad = compact ? Math.max(0, Math.floor((cardH - 36) / 2)) : 0;
     G.party.forEach((m, i) => {
       drawWindow(ctx, 2 + ox, 2 + i * (cardH), 222, cardH - 2);
-      const hl = (this.mode === 'pick' || this.mode === 'target') && i === this.memberIdx;
-      this.drawMemberCard(ctx, m, 4 + ox, 4 + i * cardH, 218, hl, compact);
-      if (hl) drawCursor(ctx, 4 + ox, (compact ? 8 : 14) + i * cardH);
+      const picking = this.mode === 'pick' || this.mode === 'target' || this.mode === 'order';
+      const hl = picking && i === this.memberIdx;
+      const marked = this.mode === 'order' && i === this.swapFrom;
+      if (marked) { ctx.fillStyle = 'rgba(255,213,107,0.16)'; ctx.fillRect(6 + ox, 6 + i * cardH, 214, cardH - 10); }
+      this.drawMemberCard(ctx, m, 4 + ox, 4 + i * cardH + pad, 218, hl || marked, compact);
+      if (hl) drawCursor(ctx, 4 + ox, (compact ? 8 : 14) + i * cardH + pad);
     });
     for (let i = G.party.length; i < 3; i++) {
       // hueco vacío: marco tenue con un rombo, sin el peso de una ventana completa
@@ -472,13 +559,93 @@ export class MenuScene {
     const rx = 226 - Math.round((1 - k) * -30);
     drawWindow(ctx, rx, 2, W - rx - 2, 98);
     this.cmd.render(ctx, rx + 6, 10, W - rx - 14, { rowH: 12, active: this.mode === 'main' });
-    drawWindow(ctx, rx, 102, W - rx - 2, 76);
-    drawText(ctx, 'Monedas', rx + 8, 110, { color: COLORS.d });
-    drawText(ctx, String(G.gold), W - 10, 120, { align: 'right', color: COLORS.g });
-    drawText(ctx, 'Tiempo', rx + 8, 132, { color: COLORS.d });
-    drawText(ctx, fmtTime(G.playTime), W - 10, 142, { align: 'right' });
+    // flechas de desplazamiento: hay más órdenes de las que caben
+    const c = this.cmd;
+    if (c.scroll > 0) drawText(ctx, '▲', W - 12, 4, { align: 'right', color: '#7a7c98', shadow: false });
+    if (c.scroll + c.rows < c.items.length) drawText(ctx, '▼', W - 12, 90, { align: 'right', color: '#7a7c98', shadow: false });
+    drawWindow(ctx, rx, 102, W - rx - 2, 52);
+    drawText(ctx, 'Monedas', rx + 8, 109, { color: COLORS.d });
+    drawText(ctx, String(G.gold), W - 10, 109, { align: 'right', color: COLORS.g });
+    drawText(ctx, 'Tiempo', rx + 8, 120, { color: COLORS.d });
+    drawText(ctx, fmtTime(G.playTime), W - 10, 120, { align: 'right' });
     const loc = wrap((MAPS[G.location.map] || {}).name || '', W - rx - 20);
-    loc.slice(0, 2).forEach((l, i) => drawText(ctx, l, rx + 8, 156 + i * 10, { color: '#c8cae0' }));
+    loc.slice(0, 2).forEach((l, i) => drawText(ctx, l, rx + 8, 132 + i * 10, { color: '#c8cae0' }));
+    // objetivo actual
+    drawWindow(ctx, 2 + ox, 156, W - 4, 22);
+    const text = this.mode === 'order' ? (this.swapFrom < 0 ? 'Elige a quién quieres mover.' : 'Elige con quién cambiarle el sitio.') : objective();
+    const lines = wrap(`{g}${this.mode === 'order' ? 'Orden' : 'Objetivo'}:{/} ${text}`, W - 20);
+    lines.slice(0, 2).forEach((l, i) => drawText(ctx, l, 10 + ox, (lines.length > 1 ? 158 : 163) + i * 9, { color: '#d0d2e8' }));
+  }
+
+  r_order(ctx) { this.r_main(ctx); }
+
+  r_map(ctx) {
+    const f = this.game.field;
+    drawWindow(ctx, 0, 0, W, 20);
+    drawText(ctx, f ? f.map.def.name : 'Mapa', 10, 6, { color: COLORS.g });
+    drawText(ctx, `${input.label('cancel')}: volver`, W - 10, 6, { align: 'right', color: '#7a7c98' });
+    drawWindow(ctx, 0, 20, W, H - 20);
+    if (!f) return;
+    const map = f.map;
+    const s = Math.max(1, Math.floor(Math.min((W - 16) / map.w, (H - 50) / map.h)));
+    const mw = map.w * s, mh = map.h * s;
+    const x0 = Math.round((W - mw) / 2), y0 = 24 + Math.round((H - 44 - mh) / 2);
+    // se rehace al abrir el mapa: las puertas abiertas cambian lo que se puede pisar
+    if (!this.mini || this.mini.map !== map || this.mini.s !== s) this.mini = { map, s, img: miniMap(map, s) };
+    ctx.drawImage(this.mini.img, x0, y0);
+    const dot = (x, y, col, r = 0) => { ctx.fillStyle = col; ctx.fillRect(x0 + x * s - r, y0 + y * s - r, s + r * 2, s + r * 2); };
+    const def = map.def;
+    for (const w of def.warps || []) if (!w.cond || G.flag(w.cond)) for (let i = 0; i < (w.w || 1); i++) for (let j = 0; j < (w.h || 1); j++) dot(w.x + i, w.y + j, COLORS.g);
+    for (const o of map.objects) {
+      if (o.type === 'save') dot(o.x, o.y, '#7fd3ff');
+      if (o.type === 'chest' && !G.flag('chest:' + o.chest.id)) dot(o.x, o.y, '#ff9a4a');
+    }
+    if (Math.floor(this.t * 3) % 2 === 0) dot(f.player.tx, f.player.ty, '#ffffff', 1);
+    // leyenda
+    const ly = H - 12;
+    [['#ffffff', 'Tú'], [COLORS.g, 'Salidas'], ['#7fd3ff', 'Farol azul'], ['#ff9a4a', 'Cofres']].forEach(([col, label], i) => {
+      const lx = 14 + i * 76;
+      ctx.fillStyle = col; ctx.fillRect(lx, ly + 2, 5, 5);
+      drawText(ctx, label, lx + 9, ly, { color: '#c8cae0' });
+    });
+  }
+
+  r_bestiary(ctx) {
+    const seen = this.bestiary.items.length, total = Object.keys(ENEMIES).length;
+    drawWindow(ctx, 0, 0, W, 20);
+    drawText(ctx, 'Bestiario', 10, 6, { color: COLORS.g });
+    drawText(ctx, `Vencidos ${seen}/${total}`, W - 10, 6, { align: 'right', color: '#c8cae0' });
+    drawWindow(ctx, 0, 20, 124, H - 20);
+    this.bestiary.render(ctx, 4, 27, 116, { rowH: 11 });
+    drawWindow(ctx, 124, 20, W - 124, H - 20);
+    const id = this.bestiary.current && this.bestiary.current.value;
+    if (!id) return;
+    const d = ENEMIES[id], scanned = G.flag('scan:' + id);
+    const x = 132;
+    drawText(ctx, d.name, x, 27, { color: COLORS.g });
+    if (d.sprite !== 'boss') {
+      const img = enemyStill(d.sprite, Math.floor(this.t * 4));
+      const k = Math.min(1, 64 / img.width, 60 / img.height);
+      ctx.save(); ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(img, W - 12 - Math.round(img.width * k), 40 + Math.round((60 - img.height * k) / 2), Math.round(img.width * k), Math.round(img.height * k));
+      ctx.restore();
+    }
+    if (!scanned) {
+      wrap('Analízalo con Mirel en combate para conocer sus puntos débiles.', W - x - 84).forEach((l, i) => drawText(ctx, l, x, 44 + i * 11, { color: '#9a9cb8' }));
+      return;
+    }
+    const el = (list) => (list && list.length ? list.map((e) => ELEMENTS[e]).join(', ') : '—');
+    const rows = [
+      ['PV', String(d.hp)], ['Ataque', String(d.atk)], ['Magia', String(d.mag)], ['Velocidad', String(d.spd)],
+      ['Débil a', el(d.weak)], ['Resiste', el(d.resist)], ['Inmune a', el(d.immune)],
+      ['Se le roba', d.steal ? ITEMS[d.steal].name : '—'], ['Experiencia', String(d.exp)], ['Monedas', String(d.gold)],
+    ];
+    rows.forEach(([k, v], i) => {
+      const yy = 44 + i * 12;
+      const w = i < 4 ? W - x - 84 : W - x - 12;
+      drawText(ctx, k, x, yy, { color: COLORS.d });
+      drawText(ctx, v, x + w, yy, { align: 'right', color: i === 4 ? COLORS.v : COLORS.w });
+    });
   }
 
   r_target(ctx) {

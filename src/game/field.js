@@ -12,7 +12,7 @@ import { drawGround, objectArt, PALETTES } from '../art/tiles.js';
 import { charSprites, memberSprites, catSprites, wispSprites, wolfFieldFrames, frostWolfFieldFrames, WALK_SEQ } from '../art/sprites.js';
 import { Dialogue, Choice, Toast, drawWindow } from './ui.js';
 import { G } from './state.js';
-import { Settings } from '../engine/save.js';
+import { Settings, Saves } from '../engine/save.js';
 import { EVENTS } from '../data/story.js';
 
 const WALK = 4.6, RUN = 8.2;
@@ -29,6 +29,15 @@ const ENEMY_GLOW = { ghost: [120, 200, 255], frost: [170, 220, 255], ruin: [255,
 const mirrorState = (o) => (G.flags['mirror:' + o.id] ?? o.init ?? 0) ? 1 : 0;
 const OBJECT_CHARS = { T: 'tree', P: 'pine', b: 'bush', R: 'rock', k: 'stump', f: 'fence', L: 'lamp', '|': 'pillar', B: 'balustrade' };
 const SOLID_GROUND = new Set(['~', 'W', 'x', 'n', 'c']);
+/** Sonido de los pasos según el suelo que se pisa. */
+function stepSound(map, x, y) {
+  const c = map.groundAt(x, y);
+  if (c === '_' || c === '=') return 'stepWood';
+  if (c === 'o' || c === 'r') return 'stepStone';
+  if (map.palette === 'snow') return 'stepSnow';
+  if (c === ':') return 'stepStone';
+  return 'stepGrass';
+}
 
 // ------------------------------------------------------------------ Mapa
 class GameMap {
@@ -272,7 +281,7 @@ export class FieldScene {
   }
 
   // ---------------------------------------------------------------- carga
-  load(mapId, x, y, dir = 'down') {
+  load(mapId, x, y, dir = 'down', opts = {}) {
     if (this.map && this.map.id !== mapId) this.defeated.clear();
     this.map = new GameMap(mapId);
     const def = this.map.def;
@@ -295,6 +304,8 @@ export class FieldScene {
     if (def.music) this.playMapMusic();
     if (def.name !== this.lastMapName) { this.banner = { text: def.name, t: 0 }; this.lastMapName = def.name; }
     this.updateCamera(true);
+    // Autoguardado al cruzar de un mapa a otro, antes de que empiece cualquier evento del mapa.
+    if (opts.autosave && !G.flag('noSave') && Saves.saveAuto(G.serialize())) this.game.notice = { text: 'Autoguardado', t: 0 };
     if (def.onEnter && EVENTS[def.onEnter]) this.runEvent(def.onEnter);
   }
 
@@ -406,6 +417,8 @@ export class FieldScene {
     p.startMove(d, speed);
     p.p = carry * speed;
     G.steps++;
+    // un paso sí y otro no, para que no suene a metralleta al correr
+    if (G.steps % 2 === 0) sfx(stepSound(this.map, nx, ny));
     // Andar recupera PM poco a poco: un 1 % del máximo por paso.
     for (const m of G.party) m.regenMp(MP_PER_STEP);
     return true;
@@ -451,7 +464,7 @@ export class FieldScene {
     if (snd) sfx(snd);
     const followers = this.followers;
     this.game.fadeTo(() => {
-      this.load(to, x, y, dir);
+      this.load(to, x, y, dir, { autosave: true });
       for (const f of this.followers) { f.dir = dir; }
       void followers;
     }, { out: 0.22, in: 0.28 });
@@ -934,6 +947,19 @@ export class FieldScene {
   }
 
   removeNpc(id) { this.npcs = this.npcs.filter((n) => n.id !== id); }
+
+  /** Rehace la fila del grupo tras cambiar el orden en el menú: el primero pasa a ir en cabeza. */
+  syncParty() {
+    const p = this.player;
+    p.look = G.party[0].id;
+    const old = this.followers;
+    this.followers = G.party.slice(1).map((m, i) => {
+      const prev = old[i] || p;
+      const a = new Actor({ id: 'f:' + m.id, look: m.id, x: prev.tx, y: prev.ty, dir: prev.dir });
+      a.solid = false;
+      return a;
+    });
+  }
 
   addNpc(def) { const a = new Actor(def); this.npcs.push(a); return a; }
 

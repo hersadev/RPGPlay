@@ -26,9 +26,13 @@ function deviceId() {
   return id;
 }
 
+/** Ranura de autoguardado: sólo vive en este dispositivo y no se sube a la nube. */
+export const AUTO = 'auto';
+
 export const Saves = {
   count: SLOT_COUNT,
   load(slot) { return read('slot' + slot); },
+  saveAuto(data) { return write('slot' + AUTO, { ...data, savedAt: Date.now(), device: deviceId() }); },
   save(slot, data) {
     const d = { ...data, savedAt: Date.now(), device: deviceId() };
     const ok = write('slot' + slot, d);
@@ -36,10 +40,12 @@ export const Saves = {
     return ok;
   },
   remove(slot) { try { localStorage.removeItem(PREFIX + 'slot' + slot); } catch { /* sin almacenamiento */ } },
-  any() { for (let i = 0; i < SLOT_COUNT; i++) if (this.load(i)) return true; return false; },
-  latest() {
+  any() { for (let i = 0; i < SLOT_COUNT; i++) if (this.load(i)) return true; return !!this.load(AUTO); },
+  /** Ranura más reciente; con withAuto también cuenta el autoguardado. */
+  latest(withAuto = false) {
     let best = -1, t = -1;
-    for (let i = 0; i < SLOT_COUNT; i++) { const s = this.load(i); if (s && s.savedAt > t) { t = s.savedAt; best = i; } }
+    const slots = [...Array(SLOT_COUNT).keys(), ...(withAuto ? [AUTO] : [])];
+    for (const i of slots) { const s = this.load(i); if (s && s.savedAt > t) { t = s.savedAt; best = i; } }
     return best;
   },
   available() {

@@ -1,4 +1,4 @@
-# Ecos del Alba — Capítulo I: La Llama Dormida
+# Ecos del Alba
 
 JRPG original de pixel art para el navegador, con combate por tiempo activo (ATB).
 Hecho en JavaScript puro (módulos ES), sin dependencias ni paso de compilación: todo el arte y la música se generan por código.
@@ -37,12 +37,13 @@ y se aplica en la siguiente visita.
 Las partidas pueden copiarse en una hoja de Google Sheets para seguir la misma partida en el móvil
 y en el ordenador: **Configuración → Sincronizar partidas**. Cómo preparar la hoja: [sync/README.md](sync/README.md).
 
-## Contenido del capítulo
+## Contenido
 
-- Aldea de Brisaval, Bosque Susurrante, el faro y su cima.
-- Tres personajes jugables (Aren, Mirel y Bram), 10 tipos de enemigo y un jefe final con fases.
+- **Capítulo I, «La Llama Dormida»:** la aldea de Brisaval, el Bosque Susurrante, el faro y su cima.
+- **Capítulo II, «Las Ruinas de Ostrael»:** nuevas zonas, un personaje más, puzles de luz y otro jefe. Al terminar el I se sigue jugando sin cortes.
 - Combate ATB con modo Espera/Activo, debilidades elementales, estados, técnicas de Ímpetu y reintento tras la derrota.
-- Enemigos visibles en el mapa con ataque preventivo y emboscadas, tienda, posada, cofres y 3 ranuras de guardado.
+- Enemigos visibles en el mapa con ataque preventivo y emboscadas, tiendas, posadas, cofres, 3 ranuras de guardado y autoguardado al cambiar de mapa.
+- Menú con orden del grupo, mapa de la zona, bestiario y el objetivo actual.
 
 ## Ejecutar en local
 
@@ -53,3 +54,19 @@ python3 -m http.server 8000
 
 En `localhost` el service worker no se registra, para que los cambios se vean al recargar.
 Para probar la instalación o el modo sin conexión en local, abre `http://localhost:8000/?sw`.
+
+## Pruebas
+
+El juego no necesita instalar nada; las pruebas usan Node y un Chromium sin ventana.
+
+```sh
+npm install
+npm run navegador      # descarga Chromium la primera vez (si ya hay uno de Playwright, se usa ese)
+npm test               # mapas + partida completa del Capítulo II
+npm run test:combates  # dificultad: combates con estadísticas reales y piloto automático
+```
+
+- `tests/mapas.mjs` comprueba sin navegador que cada mapa esté bien formado, que todo se pueda
+  alcanzar y que los puzles de luz tengan solución.
+- `tests/partida.mjs` juega el capítulo con los enemigos debilitados y revisa el menú, el
+  autoguardado y los puzles. Deja capturas en `tests/capturas/`.
