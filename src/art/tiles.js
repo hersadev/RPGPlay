@@ -63,7 +63,7 @@ export function drawGround(g, map, x, y, frame) {
     case '_': wood(P, ox, oy, x, y); break;
     case 'o': stone(P, ox, oy, x, y, map.palette === 'top' || map.palette === 'crypt'); break;
     case 'r': rug(P, ox, oy, x, y, n); break;
-    case 'W': wall(P, ox, oy, x, y, n, map.wallStyle); break;
+    case 'W': wall(P, ox, oy, x, y, n, map.wallStyle, !map.def.indoor); break;
     case 'n': sky(P, ox, oy, x, y); break;
     default: P.r(ox, oy, T, T, '#05040a');
   }
@@ -280,9 +280,10 @@ function rug(P, ox, oy, x, y, n) {
   if (no(1, 0)) { P.r(ox + T - 2, oy, 2, T, '#d9a441'); }
 }
 
-function wall(P, ox, oy, x, y, n, style) {
+function wall(P, ox, oy, x, y, n, style, outdoor) {
   const below = n(0, 1);
   const front = below !== 'W' && below !== 'x';
+  if (!front && outdoor && style === 'stone') { wallTop(P, ox, oy, x, y, n); return; }
   if (!front) {
     P.r(ox, oy, T, T, style === 'stone' ? '#1c1d26' : '#24181a');
     // remate superior hacia las zonas transitables
@@ -317,6 +318,32 @@ function wall(P, ox, oy, x, y, n, style) {
     P.r(ox, oy + T - 4, T, 4, '#6b4628');
     P.r(ox, oy + T - 4, T, 1, '#8a5c38');
   }
+}
+
+/**
+ * Coronación de un muro al aire libre: losas de piedra gastada vistas desde arriba, con musgo
+ * y un reborde donde el muro termina. Sustituye al vacío negro de los interiores.
+ */
+function wallTop(P, ox, oy, x, y, n) {
+  const bases = ['#6a6c7a', '#636574', '#70717e', '#676473'];
+  for (let j = 0; j < T; j++) for (let i = 0; i < T; i++) {
+    const wx = ox + i, wy = oy + j;
+    const row = wy >> 3, sx = wx + (row & 1 ? 8 : 0);
+    const lx = sx & 15, ly = wy & 7;
+    const base = bases[Math.floor(hash(sx >> 4, row, 41) * bases.length)];
+    let c;
+    if (ly === 7 || lx === 15) c = '#3e3e4c';
+    else if (ly === 0 || lx === 0) c = tone(base, 1);
+    else if (ly === 6 || lx === 14) c = tone(base, -1);
+    else c = tone(base, hash(wx, wy, 42) < 0.07 ? -1 : 0);
+    const moss = hash(wx >> 1, wy >> 1, 43);
+    if (moss < 0.07) c = moss < 0.03 ? '#56683e' : '#4a5a36';
+    P.p(wx, wy, c);
+  }
+  const open = (c) => c !== 'W' && c !== 'x';
+  if (open(n(0, -1))) { P.r(ox, oy, T, 2, '#8a8c9c'); P.r(ox, oy + 2, T, 1, '#4a4a58'); }
+  if (open(n(-1, 0))) { P.r(ox, oy, 2, T, '#7c7e8e'); P.r(ox + 2, oy, 1, T, '#4e4e5c'); }
+  if (open(n(1, 0))) { P.r(ox + T - 2, oy, 2, T, '#3a3a48'); }
 }
 
 function sky(P, ox, oy, x, y) {
