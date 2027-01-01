@@ -12,6 +12,7 @@ import { makeCanvas, ctx2d, mix } from '../engine/gfx.js';
 import { objective } from './quests.js';
 import { drawWindow, drawCursor, drawBar, ListMenu, THEMES } from './ui.js';
 import { G } from './state.js';
+import { gearScore, equipPiece } from './gear.js';
 
 // ------------------------------------------------------------------ Configuración
 const TEXT_SPEEDS = ['Lenta', 'Normal', 'Rápida', 'Instantánea'];
@@ -462,20 +463,9 @@ export class MenuScene {
     this.mode = 'equip';
   }
 
-  equipItem(m, slot, id) {
-    const old = m.equip[slot];
-    if (old) G.addItem(old);
-    if (id) G.removeItem(id);
-    m.setEquip(slot, id);
-  }
+  equipItem(m, slot, id) { equipPiece(m, slot, id); }
 
-  score(m, id) {
-    const it = ITEMS[id];
-    if (!it) return 0;
-    const s = it.stats || {};
-    const w = m.id === 'mirel' ? { mag: 2, atk: 0.3, def: 1, res: 1.2, hp: 0.15, mp: 0.4, spd: 1.5 } : { atk: 2, mag: 0.6, def: 1.2, res: 1, hp: 0.15, mp: 0.3, spd: 1.5 };
-    return Object.entries(s).reduce((a, [k, v]) => a + (w[k] || 0) * v, 0) + (it.elem ? 1 : 0) + (it.immune ? 2 : 0);
-  }
+  score(m, id) { return gearScore(m, id); }
 
   optimize(m) {
     for (const slot of ['weapon', 'armor', 'acc']) {

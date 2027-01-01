@@ -1,4 +1,5 @@
 // Tienda: comprar y vender, con selector de cantidad y comparación de equipo por personaje.
+// «Equipo ideal» compra y equipa de una vez lo mejor de la tienda para todo el grupo.
 import { W, H, clamp } from '../engine/util.js';
 import { input } from '../engine/input.js';
 import { sfx } from '../engine/audio.js';
@@ -7,11 +8,15 @@ import { ITEMS, SHOP } from '../data/db.js';
 import { charSprites } from '../art/sprites.js';
 import { drawWindow, ListMenu } from './ui.js';
 import { G } from './state.js';
+import { idealPlan, applyPlan } from './gear.js';
 
 const KIND_ICON = { item: '●', weapon: '↑', armor: '■', acc: '★' };
 const MAIN_STAT = { weapon: ['atk', 'mag'], armor: ['def', 'res'], acc: ['def', 'res', 'spd', 'mag', 'hp'] };
 const STAT_SHORT = { hp: 'PV', mp: 'PM', atk: 'Ata', def: 'Def', mag: 'Mag', res: 'Res', spd: 'Vel' };
+const SLOT_NAME = { weapon: 'Arma', armor: 'Armadura', acc: 'Accesorio' };
+const IDEAL = '@ideal';
 const sellPrice = (id) => Math.floor((ITEMS[id].price || 0) / 2);
+const planCost = (plan) => plan.reduce((a, p) => a + p.price, 0);
 
 export class ShopScene {
   constructor(game, stock = SHOP) {
@@ -27,10 +32,17 @@ export class ShopScene {
   }
 
   buyItems() {
-    return this.stock.map((id) => {
+    this.plan = idealPlan(this.stock);
+    this.planAll = idealPlan(this.stock, Infinity);
+    const ideal = { label: 'Equipo ideal', right: this.plan.length ? planCost(this.plan) : '', value: IDEAL, enabled: this.plan.length > 0, color: COLORS.g };
+    return [ideal].concat(this.stock.map((id) => {
       const it = ITEMS[id];
       return { label: it.name, right: it.price, value: id, enabled: G.gold >= it.price, icon: KIND_ICON[it.kind] };
-    });
+    }));
+  }
+
+  planItems() {
+    return this.plan.map((p) => ({ label: `${p.m.name}: ${ITEMS[p.id].name}`, right: p.from === 'bag' ? 'Tuyo' : p.price, value: p }));
   }
 
   sellItems() {
@@ -62,9 +74,25 @@ export class ShopScene {
     } else if (this.mode === 'list') {
       const r = this.list.update();
       if (r === 'cancel') { this.mode = 'tab'; return; }
+      if (r === 'confirm' && this.cur === IDEAL) {
+        this.planList = new ListMenu(this.planItems(), { rows: 8 });
+        this.mode = 'ideal';
+        return;
+      }
       if (r === 'confirm') {
         if (this.maxQty() <= 0) { sfx('buzzer'); this.flash(this.selling ? 'No te queda ninguno.' : 'No puedes llevar más.'); return; }
         this.qty = 1; this.mode = 'qty';
+      }
+    } else if (this.mode === 'ideal') {
+      const r = this.planList.update();
+      if (r === 'cancel') { this.mode = 'list'; return; }
+      if (r === 'confirm') {
+        const n = this.plan.length;
+        applyPlan(this.plan);
+        sfx('coin');
+        this.flash(n === 1 ? 'Pieza equipada.' : `${n} piezas equipadas.`);
+        this.list.setItems(this.buyItems());
+        this.mode = 'list';
       }
     } else if (this.mode === 'qty') {
       const max = this.maxQty();
@@ -109,6 +137,8 @@ export class ShopScene {
     drawWindow(ctx, 2, 24, 172, 112);
     if (this.mode === 'tab') {
       drawText(ctx, this.tab.current.value === 'sell' ? '¿Qué quieres vender?' : this.tab.current.value === 'buy' ? '¿Qué te hace falta?' : 'Vuelve cuando quieras.', 12, 34, { color: '#a8aac4' });
+    } else if (this.mode === 'ideal') {
+      this.planList.render(ctx, 6, 32, 164, { rowH: 12 });
     } else {
       this.list.render(ctx, 6, 32, 164, { rowH: 12, active: this.mode === 'list' });
       if (!this.list.items.length) drawText(ctx, 'No tienes nada que vender.', 12, 34, { color: '#7a7c98' });
@@ -117,11 +147,15 @@ export class ShopScene {
     // panel de detalle
     drawWindow(ctx, 176, 24, W - 178, 112);
     const id = this.mode !== 'tab' ? this.cur : null;
-    if (id) this.renderDetail(ctx, id, 182, 30);
+    if (this.mode === 'ideal') this.renderPlanDetail(ctx, this.planList.current.value, 182, 30);
+    else if (id === IDEAL) this.renderIdealSummary(ctx, 182, 30);
+    else if (id) this.renderDetail(ctx, id, 182, 30);
 
     // descripción
     drawWindow(ctx, 2, 138, W - 4, 40);
-    if (id) wrap(ITEMS[id].desc || '', W - 24).slice(0, 2).forEach((l, i) => drawText(ctx, l, 12, 146 + i * 11, { color: '#d0d2e8' }));
+    const desc = this.mode === 'ideal' ? `Total ${planCost(this.plan)}, te quedarán ${G.gold - planCost(this.plan)}. Confirma para comprarlo y equiparlo todo.`
+      : id === IDEAL ? this.idealDesc() : id ? ITEMS[id].desc || '' : '';
+    wrap(desc, W - 24).slice(0, 2).forEach((l, i) => drawText(ctx, l, 12, 146 + i * 11, { color: '#d0d2e8' }));
 
     if (this.mode === 'qty') {
       const it = ITEMS[id];
@@ -138,6 +172,55 @@ export class ShopScene {
       drawWindow(ctx, 60, 80, 200, 18, a);
       drawText(ctx, this.flashMsg.text, W / 2, 85, { align: 'center' });
     }
+  }
+
+  idealDesc() {
+    if (!this.planAll.length) return 'Ya lleváis lo mejor que se vende aquí.';
+    if (!this.plan.length) return 'Aquí hay mejoras para el grupo, pero no te llegan las monedas para ninguna.';
+    if (planCost(this.plan) < planCost(this.planAll)) return 'No llega para todo: compra las mejoras que más rinden con lo que llevas.';
+    return 'Compra y equipa lo mejor de la tienda para cada uno. Sólo armas, armaduras y accesorios.';
+  }
+
+  // Cuántas piezas recibe cada uno, con el muñeco ya vestido.
+  renderIdealSummary(ctx, x, y) {
+    const cost = planCost(this.plan);
+    drawText(ctx, 'Total', x, y, { color: COLORS.d });
+    drawText(ctx, String(cost), W - 10, y, { align: 'right', color: COLORS.g });
+    drawText(ctx, 'Te quedarán', x, y + 11, { color: COLORS.d });
+    drawText(ctx, String(G.gold - cost), W - 10, y + 11, { align: 'right' });
+    const rowH = G.party.length > 3 ? 18 : 22;
+    G.party.forEach((m, i) => {
+      const yy = y + 36 + i * rowH;
+      const mine = this.plan.filter((p) => p.m === m);
+      const eq = { ...m.equip };
+      for (const p of mine) eq[p.slot] = p.id;
+      ctx.drawImage(charSprites(m.id, eq).down[0], x, yy - 6 + (mine.length ? Math.round(Math.sin(this.t * 6 + i) * 0.6) : 0));
+      if (!mine.length) { drawText(ctx, 'Nada que cambiar', x + 22, yy + 2, { color: '#6f7290' }); return; }
+      drawText(ctx, mine.length === 1 ? SLOT_NAME[mine[0].slot] : `${mine.length} piezas`, x + 22, yy + 2);
+      drawText(ctx, String(planCost(mine)), W - 10, yy + 2, { align: 'right', color: COLORS.g });
+    });
+  }
+
+  // Una pieza del plan: quién la lleva, qué sustituye y cómo cambian sus atributos.
+  renderPlanDetail(ctx, p, x, y) {
+    const { m, slot, id } = p;
+    const old = ITEMS[m.equip[slot]], it = ITEMS[id];
+    ctx.drawImage(charSprites(m.id, { ...m.equip, [slot]: id }).down[0], x, y - 4 + Math.round(Math.sin(this.t * 6) * 0.6));
+    drawText(ctx, m.name, x + 22, y);
+    drawText(ctx, SLOT_NAME[slot], x + 22, y + 10, { color: COLORS.d });
+    drawText(ctx, 'Antes', x, y + 24, { color: COLORS.d });
+    drawText(ctx, old ? old.name : 'Nada', W - 10, y + 24, { align: 'right', color: '#a8aac4' });
+    drawText(ctx, 'Ahora', x, y + 35, { color: COLORS.d });
+    drawText(ctx, it.name, W - 10, y + 35, { align: 'right', color: COLORS.g });
+    const a = (old && old.stats) || {}, b = it.stats || {};
+    const stats = Object.keys(STAT_SHORT).filter((s) => (a[s] || 0) !== (b[s] || 0)).slice(0, 4);
+    stats.forEach((s, k) => {
+      const d = (b[s] || 0) - (a[s] || 0);
+      drawText(ctx, STAT_SHORT[s], x, y + 49 + k * 10, { color: COLORS.d });
+      drawText(ctx, `${m.stat(s)} ▸ ${m.stat(s) + d}`, W - 10, y + 49 + k * 10, { align: 'right', color: d > 0 ? '#8ee07a' : '#ff7a7a' });
+    });
+    drawText(ctx, p.from === 'bag' ? 'Ya lo tienes' : 'Precio', x, y + 94, { color: COLORS.d });
+    if (p.from === 'buy') drawText(ctx, String(p.price), W - 10, y + 94, { align: 'right', color: COLORS.g });
   }
 
   renderDetail(ctx, id, x, y) {

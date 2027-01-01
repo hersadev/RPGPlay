@@ -31,6 +31,7 @@ const FILES = [
   './src/engine/util.js',
   './src/game/battle.js',
   './src/game/field.js',
+  './src/game/gear.js',
   './src/game/menu.js',
   './src/game/quests.js',
   './src/game/screens.js',

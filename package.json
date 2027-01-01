@@ -4,10 +4,11 @@
   "type": "module",
   "description": "JRPG de pixel art para el navegador. El juego no necesita instalar nada: esto sólo sirve para las pruebas.",
   "scripts": {
-    "test": "npm run test:mapas && npm run test:partida && npm run test:partida3",
+    "test": "npm run test:mapas && npm run test:partida && npm run test:partida3 && npm run test:tienda",
     "test:mapas": "node tests/mapas.mjs",
     "test:partida": "node tests/partida.mjs",
     "test:partida3": "node tests/partida3.mjs",
+    "test:tienda": "node tests/tienda.mjs",
     "test:combates": "node tests/combates.mjs",
     "navegador": "playwright-core install --only-shell chromium"
   },
