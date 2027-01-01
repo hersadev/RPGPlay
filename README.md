@@ -41,6 +41,7 @@ y en el ordenador: **Configuración → Sincronizar partidas**. Cómo preparar l
 
 - **Capítulo I, «La Llama Dormida»:** la aldea de Brisaval, el Bosque Susurrante, el faro y su cima.
 - **Capítulo II, «Las Ruinas de Ostrael»:** nuevas zonas, un personaje más, puzles de luz y otro jefe. Al terminar el I se sigue jugando sin cortes.
+- **Capítulo III, «El Monasterio de Piedragris»:** el sendero de la montaña, el monasterio y su archivo, puzles de campanas y de libros, un jefe intermedio, otro final y una técnica nueva para cada personaje.
 - Combate ATB con modo Espera/Activo, debilidades elementales, estados, técnicas de Ímpetu y reintento tras la derrota.
 - Enemigos visibles en el mapa con ataque preventivo y emboscadas, tiendas, posadas, cofres, 3 ranuras de guardado y autoguardado al cambiar de mapa.
 - Menú con orden del grupo, mapa de la zona, bestiario y el objetivo actual.
@@ -62,11 +63,13 @@ El juego no necesita instalar nada; las pruebas usan Node y un Chromium sin vent
 ```sh
 npm install
 npm run navegador      # descarga Chromium la primera vez (si ya hay uno de Playwright, se usa ese)
-npm test               # mapas + partida completa del Capítulo II
+npm test               # mapas + partidas completas de los Capítulos II y III
 npm run test:combates  # dificultad: combates con estadísticas reales y piloto automático
+node tests/combates.mjs 3   # sólo los combates del Capítulo III
 ```
 
 - `tests/mapas.mjs` comprueba sin navegador que cada mapa esté bien formado, que todo se pueda
   alcanzar y que los puzles de luz tengan solución.
-- `tests/partida.mjs` juega el capítulo con los enemigos debilitados y revisa el menú, el
+- `tests/partida.mjs` juega el Capítulo II con los enemigos debilitados y revisa el menú, el
   autoguardado y los puzles. Deja capturas en `tests/capturas/`.
+- `tests/partida3.mjs` hace lo mismo con el Capítulo III (capturas `c3_*`).

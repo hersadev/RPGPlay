@@ -9,7 +9,7 @@ const SOLID_GROUND = new Set(['~', 'W', 'x', 'n', 'c']);
 // Huella de los objetos que ocupan más de una casilla o que se pueden pisar.
 const HUELLA = {
   sealDoor: [3, 1], altar: [3, 1], table: [2, 1], shelf: [2, 1], fireplace: [2, 1], bed: [1, 2], well: [2, 2],
-  greatLamp: [3, 2], gate: [3, 1], lighthouse: [5, 3],
+  greatLamp: [3, 2], gate: [3, 1], lighthouse: [5, 3], thornWall: [3, 1], archiveDoor: [3, 1], bench: [2, 1],
   mural: [2, 1, false], hat: [1, 1, false], stairsUp: [1, 1, false], stairsDown: [1, 1, false], doorway: [3, 2, false],
 };
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };

@@ -325,7 +325,17 @@ const SFX = {
   gate: () => { noise(1.1, 0.22, 'lowpass', 500, 120); tone('square', 70, 50, 1.0, 0.06, 0, 'p50'); },
   ignite: () => { noise(0.4, 0.2, 'lowpass', 300, 2500); arpeggio(['G4', 'D5', 'G5'], 0.06, 'triangle', 0.08); },
   run: () => { noise(0.25, 0.1, 'bandpass', 600, 2000, 0, 1); noise(0.25, 0.08, 'bandpass', 600, 2000, 0.12, 1); },
+  // campanas de Piedragris: fundamental, parciales inarmónicos y una cola larga
+  bellLow: () => bellTone(131),
+  bellMid: () => bellTone(196),
+  bellHigh: () => bellTone(262),
+  page: () => { noise(0.09, 0.08, 'highpass', 2500, 5000, 0, 0.8); noise(0.12, 0.05, 'bandpass', 1800, 900, 0.07, 1.2); },
 };
+
+function bellTone(f) {
+  for (const [k, v, d] of [[1, 0.16, 2.4], [2.4, 0.07, 1.6], [3, 0.05, 1.2], [4.2, 0.04, 0.9], [0.5, 0.06, 2.8]]) tone('sine', f * k, f * k, d, v);
+  noise(0.05, 0.06, 'bandpass', f * 6, f * 4, 0, 3);
+}
 
 export function sfx(name) {
   if (!ac || settings.muted) return;

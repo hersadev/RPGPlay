@@ -25,7 +25,7 @@ const REFLECT = [
   { right: 'up', up: 'right', left: 'down', down: 'left' },
   { right: 'down', down: 'right', left: 'up', up: 'left' },
 ];
-const ENEMY_GLOW = { ghost: [120, 200, 255], frost: [170, 220, 255], ruin: [255, 210, 130] };
+const ENEMY_GLOW = { ghost: [120, 200, 255], frost: [170, 220, 255], ruin: [255, 210, 130], ash: [255, 170, 90], ink: [150, 120, 220] };
 const mirrorState = (o) => (G.flags['mirror:' + o.id] ?? o.init ?? 0) ? 1 : 0;
 const OBJECT_CHARS = { T: 'tree', P: 'pine', b: 'bush', R: 'rock', k: 'stump', f: 'fence', L: 'lamp', '|': 'pillar', B: 'balustrade' };
 const SOLID_GROUND = new Set(['~', 'W', 'x', 'n', 'c']);
@@ -93,9 +93,10 @@ class GameMap {
   }
 
   art(o) {
-    const opts = { palette: this.palette, variant: o.variant, mask: o.mask, w: o.w, h: o.h, door: o.door, roof: o.roof };
+    const opts = { palette: this.palette, variant: o.variant, mask: o.mask, w: o.w, h: o.h, door: o.door, roof: o.roof, size: o.size };
     if (o.type === 'chest') opts.open = G.flag('chest:' + o.chest.id);
-    if (o.lit) opts.lit = G.flag(o.lit);
+    // «!indicador» enciende el objeto mientras el indicador NO está puesto (un libro aún sin coger)
+    if (o.lit) opts.lit = o.lit[0] === '!' ? !G.flag(o.lit.slice(1)) : G.flag(o.lit);
     if (o.type === 'mirror') opts.state = mirrorState(o);
     if (o.type === 'mural') opts.scene = o.scene;
     return objectArt(o.type, opts);
@@ -298,8 +299,9 @@ export class FieldScene {
       .map((n) => new Actor(n));
     this.enemies = (def.enemies || []).map((e, i) => new EnemySymbol(e, i, e.kind)).filter((e) => !this.defeated.has(e.i));
     this.particles = [];
-    // Tras el Capítulo I vuelve a amanecer: los mapas de la aldea tienen luz de día.
-    this.ambientOverride = mapId === 'cima' && G.flag('dawn') ? { ...DAWN_AMBIENT } : G.flag('ch2') && def.dayAmbient ? { ...def.dayAmbient } : null;
+    // Tras el Capítulo I vuelve a amanecer: los mapas de la aldea tienen luz de día
+    // (hasta que, al final del III, la noche se espesa también de día).
+    this.ambientOverride = mapId === 'cima' && G.flag('dawn') ? { ...DAWN_AMBIENT } : G.flag('ch2') && !G.flag('cleared3') && def.dayAmbient ? { ...def.dayAmbient } : null;
     this.overlay = null;
     if (def.music) this.playMapMusic();
     if (def.name !== this.lastMapName) { this.banner = { text: def.name, t: 0 }; this.lastMapName = def.name; }

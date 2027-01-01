@@ -7,6 +7,7 @@ import { painter } from '../engine/gfx.js';
 import { pick } from '../engine/util.js';
 import { DAWN_AMBIENT } from '../game/field.js';
 import { installChapter2 } from './story2.js';
+import { installChapter3 } from './story3.js';
 
 const L = (a) => input.label(a);
 
@@ -360,6 +361,7 @@ EVENTS.gato = function* (f) {
 };
 
 installChapter2(EVENTS);
+installChapter3(EVENTS);
 
 // Importaciones diferidas para evitar dependencias circulares entre módulos.
 function* importShop() { let m; import('../game/shop.js').then((x) => (m = x)); yield { done: () => !!m }; return m; }

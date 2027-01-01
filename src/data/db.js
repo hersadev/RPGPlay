@@ -10,7 +10,7 @@ export const CHARS = {
     name: 'Aren', job: 'Aprendiz de farero', skillCmd: 'Técnica',
     base: { hp: 64, mp: 10, atk: 14, def: 9, mag: 6, res: 7, spd: 11 },
     growth: { hp: 11.5, mp: 2, atk: 2.3, def: 1.5, mag: 0.6, res: 0.9, spd: 0.8 },
-    skills: [[1, 'tajo_doble'], [3, 'corte_ascua'], [5, 'grito'], [11, 'tajo_solar']],
+    skills: [[1, 'tajo_doble'], [3, 'corte_ascua'], [5, 'grito'], [11, 'tajo_solar'], [16, 'estocada_faro']],
     limit: 'filo_alba',
     weapon: 'sword', armor: ['light', 'heavy'],
     equip: { weapon: 'espada_corta', armor: 'ropa', acc: null },
@@ -20,7 +20,7 @@ export const CHARS = {
     name: 'Mirel', job: 'Hechicera de la chispa', skillCmd: 'Magia',
     base: { hp: 44, mp: 26, atk: 7, def: 6, mag: 15, res: 11, spd: 12 },
     growth: { hp: 7.5, mp: 4.2, atk: 0.8, def: 0.9, mag: 2.4, res: 1.6, spd: 1 },
-    skills: [[1, 'chispa'], [1, 'escarcha'], [1, 'analizar'], [4, 'centella'], [7, 'llamarada'], [10, 'ventisca'], [13, 'rayo']],
+    skills: [[1, 'chispa'], [1, 'escarcha'], [1, 'analizar'], [4, 'centella'], [7, 'llamarada'], [10, 'ventisca'], [13, 'rayo'], [16, 'pira']],
     limit: 'lluvia_estrellas',
     weapon: 'staff', armor: ['robe'],
     equip: { weapon: 'vara_fresno', armor: 'tunica_lino', acc: null },
@@ -30,7 +30,7 @@ export const CHARS = {
     name: 'Bram', job: 'Monje de Piedragris', skillCmd: 'Plegaria',
     base: { hp: 72, mp: 16, atk: 12, def: 12, mag: 10, res: 10, spd: 8 },
     growth: { hp: 12.5, mp: 2.6, atk: 1.9, def: 1.8, mag: 1.5, res: 1.5, spd: 0.6 },
-    skills: [[1, 'cura'], [1, 'purificar'], [3, 'egida'], [4, 'luz_sacra'], [6, 'bendicion'], [9, 'revivir'], [13, 'martillo_sacro']],
+    skills: [[1, 'cura'], [1, 'purificar'], [3, 'egida'], [4, 'luz_sacra'], [6, 'bendicion'], [9, 'revivir'], [13, 'martillo_sacro'], [15, 'vigilia', 'bramFaith']],
     limit: 'santuario',
     weapon: 'mace', armor: ['light', 'robe', 'heavy'],
     equip: { weapon: 'maza', armor: 'habito', acc: null },
@@ -40,7 +40,7 @@ export const CHARS = {
     name: 'Yara', job: 'Exploradora de ruinas', skillCmd: 'Destreza',
     base: { hp: 58, mp: 14, atk: 13, def: 8, mag: 8, res: 8, spd: 17 },
     growth: { hp: 9.6, mp: 2.2, atk: 2.1, def: 1.2, mag: 0.9, res: 1, spd: 1.3 },
-    skills: [[1, 'hurtar'], [1, 'filo_viento'], [1, 'abanico'], [14, 'dardo_somnifero']],
+    skills: [[1, 'hurtar'], [1, 'filo_viento'], [1, 'abanico'], [14, 'dardo_somnifero'], [17, 'rafaga_cortes']],
     limit: 'vendaval',
     weapon: 'dagger', armor: ['light'],
     equip: { weapon: 'daga_hueso', armor: 'chaleco', acc: null },
@@ -53,6 +53,7 @@ export const expToNext = (lv) => Math.floor(8 * Math.pow(lv, 1.7) + 12);
 export function expForLevel(lv) { let t = 0; for (let i = 1; i < lv; i++) t += expToNext(i); return t; }
 
 // ------------------------------------------------------------------ Habilidades
+// Una entrada [nivel, id, indicador] sólo se aprende cuando además ese indicador de la historia está puesto.
 // type: phys | magic | heal | buff | cure | analyze | revive | sanctuary | status | special
 // target: enemy | enemies | ally | allies | self | allyKO
 export const SKILLS = {
@@ -86,6 +87,11 @@ export const SKILLS = {
   filo_viento: { name: 'Filo de Viento', mp: 4, type: 'phys', power: 1.25, elem: 'wind', target: 'enemy', fx: 'wind', desc: 'Una cuchillada que corta como el viento. Elemento viento.' },
   abanico: { name: 'Abanico', mp: 7, type: 'phys', power: 0.7, target: 'enemies', fx: 'knives', desc: 'Lanza cuchillas contra todos los enemigos.' },
   dardo_somnifero: { name: 'Dardo Somnífero', mp: 5, type: 'status', status: 'sleep', chance: 0.65, target: 'enemy', fx: 'dart', desc: 'Un dardo untado en adormidera. Duerme a un enemigo.' },
+  // Capítulo III
+  estocada_faro: { name: 'Estocada del Faro', mp: 12, type: 'phys', power: 2.1, elem: 'light', target: 'enemy', fx: 'lightslash', desc: 'Una estocada recta como el haz del faro. Elemento luz.' },
+  pira: { name: 'Pira', mp: 16, type: 'magic', power: 2.7, elem: 'fire', target: 'enemy', fx: 'fire', desc: 'Una columna de fuego contra un enemigo.' },
+  vigilia: { name: 'Vigilia', mp: 14, type: 'buff', buff: 'protect', turns: 3, target: 'allies', fx: 'shield', desc: 'Una plegaria de Piedragris: protege a todo el grupo durante 3 turnos.' },
+  rafaga_cortes: { name: 'Ráfaga de Cortes', mp: 9, type: 'phys', power: 0.62, hits: 3, target: 'enemy', fx: 'slash2', desc: 'Tres cortes tan rápidos que parecen uno.' },
   vendaval: { name: 'Vendaval', type: 'phys', power: 2.2, elem: 'wind', target: 'enemies', fx: 'gale', limit: true, desc: 'Ímpetu: un torbellino de cuchillas contra todos los enemigos.' },
 
   // Enemigos
@@ -117,6 +123,26 @@ export const SKILLS = {
   descarga: { name: 'Descarga del Núcleo', type: 'magic', power: 1.9, elem: 'thunder', target: 'enemies', fx: 'thunder' },
   cargar_nucleo: { name: 'Carga', type: 'special', target: 'self', fx: 'summon' },
   reconstruir: { name: 'Reconstruir', type: 'special', target: 'self', fx: 'summon' },
+  // Capítulo III
+  ascuas: { name: 'Ascuas', type: 'magic', power: 0.8, elem: 'fire', target: 'enemies', fx: 'fireAll' },
+  picado: { name: 'Picado', type: 'phys', power: 1.6, target: 'enemy', fx: 'claw' },
+  rugido_piedra: { name: 'Rugido de Piedra', type: 'magic', power: 0.9, target: 'enemies', fx: 'wave' },
+  letania: { name: 'Letanía', type: 'status', status: 'sleep', chance: 0.45, target: 'enemy', fx: 'mist' },
+  sombra_sacra: { name: 'Sombra Sacra', type: 'magic', power: 1.6, elem: 'dark', target: 'enemy', fx: 'drain' },
+  cera_ardiente: { name: 'Cera Ardiente', type: 'magic', power: 1.6, elem: 'fire', target: 'enemy', fx: 'fire' },
+  apagon: { name: 'Apagón', type: 'magic', power: 0.8, elem: 'dark', target: 'enemies', fx: 'eclipse' },
+  pagina_cortante: { name: 'Página Cortante', type: 'phys', power: 1.3, target: 'enemy', fx: 'slash' },
+  glosa_helada: { name: 'Glosa Helada', type: 'magic', power: 1.5, elem: 'ice', target: 'enemy', fx: 'ice' },
+  glosa_oscura: { name: 'Glosa Oscura', type: 'magic', power: 1.5, elem: 'dark', target: 'enemy', fx: 'drain' },
+  mancha: { name: 'Mancha de Tinta', type: 'magic', power: 0.8, elem: 'dark', target: 'enemies', fx: 'mist' },
+  latigo: { name: 'Látigo de Zarza', type: 'phys', power: 1.5, target: 'enemy', fx: 'slash' },
+  espinas: { name: 'Lluvia de Espinas', type: 'phys', power: 0.75, target: 'enemies', fx: 'knives', status: 'poison', chance: 0.3 },
+  ceniza: { name: 'Ceniza', type: 'magic', power: 0.95, elem: 'dark', target: 'enemies', fx: 'mist' },
+  olvido: { name: 'Olvido', type: 'status', status: 'sleep', chance: 0.5, target: 'enemy', fx: 'spores' },
+  sentencia: { name: 'Sentencia de Ceniza', type: 'magic', power: 2.3, elem: 'dark', target: 'enemies', fx: 'eclipse' },
+  abrir_libro: { name: 'Lectura Prohibida', type: 'special', target: 'self', fx: 'summon' },
+  invocar_tomos: { name: 'Biblioteca Viva', type: 'special', target: 'self', fx: 'summon' },
+  desencuadernar: { name: 'Desencuadernar', type: 'special', target: 'self', fx: 'summon' },
 };
 
 // ------------------------------------------------------------------ Objetos y equipo
@@ -172,12 +198,41 @@ export const ITEMS = {
   talisman_velador: { name: 'Talismán del Velador', kind: 'acc', price: 1200, stats: { mag: 5, res: 5, mp: 10 }, desc: 'Un sol de bronce gastado. Aún guarda algo de calor.' },
 
   lente: { name: 'Lente de Teodoro', kind: 'key', desc: 'Una lente de faro. Concentra la luz del farol en un haz.' },
+
+  // ---------------------------------------------------------------- Capítulo III
+  bomba_ignea: { name: 'Bomba Ígnea', kind: 'item', price: 190, target: 'enemy', battle: true, field: false, effect: { damage: 280, elem: 'fire' }, desc: 'Pólvora y brea. Inflige mucho daño de fuego a un enemigo.' },
+
+  espada_peregrino: { name: 'Espada de peregrino', kind: 'weapon', wtype: 'sword', price: 2900, stats: { atk: 32 }, desc: 'Sencilla y recia, como los caminos de la montaña.' },
+  filo_visperas: { name: 'Filo de Vísperas', kind: 'weapon', wtype: 'sword', price: 4600, stats: { atk: 37, res: 4 }, elem: 'light', desc: 'Forjada para la guardia del monasterio. Ataque de luz.' },
+  baculo_tejo: { name: 'Báculo de tejo', kind: 'weapon', wtype: 'staff', price: 2700, stats: { atk: 4, mag: 21 }, desc: 'Madera del tejo del claustro, que tiene más años que el propio monasterio.' },
+  cetro_ambar: { name: 'Cetro de ámbar', kind: 'weapon', wtype: 'staff', price: 4400, stats: { atk: 5, mag: 25, mp: 15 }, desc: 'Dentro del ámbar duerme una chispa que no se apaga.' },
+  maza_campanero: { name: 'Maza de campanero', kind: 'weapon', wtype: 'mace', price: 2800, stats: { atk: 24, mag: 6 }, desc: 'Un badajo de campana con mango. Suena a gloria.' },
+  lucero_prior: { name: 'Lucero del prior', kind: 'weapon', wtype: 'mace', price: 4500, stats: { atk: 29, mag: 9 }, desc: 'La maza ceremonial de los priores de Piedragris.' },
+  daga_cuervo: { name: 'Daga de cuervo', kind: 'weapon', wtype: 'dagger', price: 2600, stats: { atk: 25, spd: 2 }, desc: 'Negra y curva como un pico.' },
+  estilete_archivo: { name: 'Estilete del archivo', kind: 'weapon', wtype: 'dagger', price: 4300, stats: { atk: 30, spd: 3 }, desc: 'Un abrecartas demasiado afilado para abrir sólo cartas.' },
+
+  cuero_ibice: { name: 'Cuero de íbice', kind: 'armor', atype: 'light', price: 2400, stats: { def: 17, res: 4 }, desc: 'Piel de las cabras de roca, flexible y dura.' },
+  habito_vigilia: { name: 'Hábito de vigilia', kind: 'armor', atype: 'robe', price: 2400, stats: { def: 11, res: 15 }, desc: 'Lo visten los monjes que velan de noche. Abriga el alma.' },
+  coraza_gris: { name: 'Coraza de Piedragris', kind: 'armor', atype: 'heavy', price: 3100, stats: { def: 23, spd: -1 }, desc: 'Placas de acero gris con el sello del monasterio.' },
+
+  rosario: { name: 'Rosario de ámbar', kind: 'acc', price: 1500, stats: { res: 7, mp: 12 }, desc: 'Cuentas de ámbar gastadas de tanto rezar.' },
+  cascabel: { name: 'Cascabel de plata', kind: 'acc', price: 1600, stats: { spd: 4 }, desc: 'Su tintineo marca el paso. Cuesta quedarse quieto.' },
+  pluma_ceniza: { name: 'Pluma de ceniza', kind: 'acc', price: 3000, stats: { mag: 8, res: 4 }, desc: 'La pluma de la Bibliotecaria. Todavía escribe sola.' },
+
+  llave_archivo: { name: 'Llave del archivo', kind: 'key', desc: 'Una llave de hierro negro. Abre el archivo prohibido de Piedragris.' },
+  tomo_alba: { name: 'Crónica del Primer Alba', kind: 'key', desc: 'Cuenta cómo se encendió la primera Llama.' },
+  tomo_cadena: { name: 'Tratado de la Cadena', kind: 'key', desc: 'Un libro sellado con una cadena de plata. Habla de la Noche Antigua.' },
+  tomo_precio: { name: 'Libro de los Fareros', kind: 'key', desc: 'Una lista de nombres. Junto a cada uno, un número de años.' },
 };
 
 export const SHOP = ['pocion', 'remedio', 'brasa', 'bomba', 'espada_hierro', 'baculo_roble', 'lucero', 'jubon', 'tunica_enc', 'cota', 'brazal', 'cinta'];
 // Con el camino del este abierto, Bartolo trae algo más de género.
 export const SHOP_CH2 = ['pocion', 'pocion_alta', 'remedio', 'brasa', 'bomba', 'espada_hierro', 'baculo_roble', 'lucero', 'daga_acero', 'jubon', 'tunica_enc', 'cota', 'brazal', 'cinta'];
 // Bastián, el ermitaño del Paso de Escarcha.
+// Fray Lino, en el patio de Piedragris.
+export const SHOP_LINO = ['pocion', 'pocion_alta', 'eter', 'remedio', 'brasa', 'bomba_ignea', 'espada_peregrino', 'baculo_tejo', 'maza_campanero', 'daga_cuervo', 'cuero_ibice', 'habito_vigilia', 'coraza_gris', 'rosario', 'cascabel'];
+// Bartolo, en el Capítulo III.
+export const SHOP_CH3 = ['pocion', 'pocion_alta', 'eter', 'remedio', 'brasa', 'bomba', 'bomba_escarcha', 'sable_viajero', 'baculo_cristal', 'maza_runica', 'daga_acero', 'abrigo_pieles', 'tunica_escarcha', 'loriga', 'bufanda'];
 export const SHOP_PASO = ['pocion', 'pocion_alta', 'eter', 'remedio', 'brasa', 'bomba_escarcha', 'sable_viajero', 'baculo_cristal', 'maza_runica', 'daga_acero', 'abrigo_pieles', 'tunica_escarcha', 'loriga', 'bufanda'];
 
 // ------------------------------------------------------------------ Enemigos
@@ -284,6 +339,68 @@ export const ENEMIES = {
     weak: ['thunder'], resist: ['ice'], immune: ['dark'], boss: true, custom: 'brazo', fly: true,
     ai: [['puno_piedra', 3], ['attack', 1]],
   },
+
+  // ---------------------------------------------------------------- Capítulo III
+  lobo_ceniza: {
+    name: 'Lobo de Ceniza', sprite: 'ashwolf', hp: 230, atk: 54, def: 30, mag: 22, res: 20, spd: 24, exp: 48, gold: 34,
+    weak: ['ice', 'water'], resist: ['fire'], drops: [['pocion_alta', 0.12]], steal: 'bomba',
+    ai: [['attack', 3], ['mordisco', 1], ['ascuas', 1]],
+  },
+  halcon: {
+    name: 'Halcón Pardo', sprite: 'hawk', hp: 180, atk: 56, def: 24, mag: 18, res: 22, spd: 32, evade: 0.18, exp: 46, gold: 32,
+    weak: ['wind', 'thunder'], fly: true, drops: [['remedio', 0.2]], steal: 'pluma',
+    ai: [['picotazo', 3], ['picado', 1]],
+  },
+  gargola_campanario: {
+    name: 'Gárgola del Campanario', sprite: 'gargoyle2', hp: 260, atk: 52, def: 38, mag: 32, res: 24, spd: 14, exp: 54, gold: 40,
+    weak: ['thunder'], resist: ['ice', 'water'], fly: true, drops: [['eter', 0.08]], steal: 'eter',
+    ai: [['picotazo', 2], ['rugido_piedra', 1]],
+  },
+  sombra_orante: {
+    name: 'Sombra Orante', sprite: 'monkshade', hp: 200, atk: 30, def: 26, mag: 48, res: 40, spd: 20, exp: 52, gold: 36,
+    weak: ['light', 'fire'], immune: ['dark'], physResist: 0.4, fly: true, drops: [['remedio', 0.2]], steal: 'rosario',
+    ai: [['sombra_sacra', 2], ['letania', 1], ['attack', 1]],
+  },
+  cirio: {
+    name: 'Cirio Errante', sprite: 'candle', hp: 190, atk: 40, def: 28, mag: 50, res: 30, spd: 22, exp: 50, gold: 38,
+    weak: ['ice', 'water', 'wind'], resist: ['fire'], fly: true, drops: [['eter', 0.08]], steal: 'bomba_ignea',
+    ai: [['cera_ardiente', 2], ['apagon', 1]],
+  },
+  celador: {
+    name: 'Celador Vacío', sprite: 'armor3', hp: 300, atk: 60, def: 50, mag: 8, res: 20, spd: 12, exp: 58, gold: 46,
+    weak: ['thunder'], resist: ['ice'], drops: [['pocion_alta', 0.15]], steal: 'pocion_alta',
+    ai: [['attack', 2], ['tajo_pesado', 1]],
+  },
+  grimorio: {
+    name: 'Grimorio Errante', sprite: 'bookwing', hp: 170, atk: 44, def: 24, mag: 54, res: 36, spd: 26, exp: 54, gold: 40,
+    weak: ['fire'], resist: ['dark'], fly: true, drops: [['eter', 0.1]], steal: 'eter',
+    ai: [['pagina_cortante', 2], ['glosa_helada', 1], ['glosa_oscura', 1]],
+  },
+  tinta: {
+    name: 'Tinta Viva', sprite: 'inkslime', hp: 260, atk: 52, def: 34, mag: 40, res: 30, spd: 14, exp: 56, gold: 42,
+    weak: ['fire', 'thunder'], resist: ['water', 'dark'], drops: [['remedio', 0.25]], steal: 'remedio',
+    ai: [['attack', 2], ['acido', 1], ['mancha', 1]],
+  },
+  brote: {
+    name: 'Brote Umbrío', sprite: 'sprout', hp: 320, atk: 48, def: 30, mag: 36, res: 26, spd: 16, exp: 60, gold: 40,
+    weak: ['fire', 'light'], immune: ['dark'], drops: [['remedio', 0.3]], steal: 'remedio',
+    ai: [['attack', 2], ['esporas', 1]],
+  },
+  zarza: {
+    name: 'Zarza Umbría', sprite: 'bramble', hp: 2200, atk: 58, def: 34, mag: 46, res: 30, spd: 14, exp: 900, gold: 800,
+    weak: ['fire', 'light'], immune: ['dark'], boss: true, drops: [['pocion_alta', 1]], steal: 'cascabel',
+    ai: [['latigo', 3], ['espinas', 2], ['absorber', 1]],
+  },
+  bibliotecaria: {
+    name: 'Bibliotecaria de Ceniza', sprite: 'librarian', hp: 3400, atk: 42, def: 30, mag: 60, res: 40, spd: 16, exp: 1400, gold: 1200,
+    weak: ['fire'], resist: ['ice'], immune: ['dark'], boss: true, custom: 'bibliotecaria', steal: 'pluma_ceniza',
+    ai: [['glosa_oscura', 2], ['ceniza', 1], ['olvido', 1]],
+  },
+  tomo: {
+    name: 'Tomo Animado', sprite: 'bookwing', hp: 240, atk: 46, def: 26, mag: 50, res: 34, spd: 22, exp: 0, gold: 0,
+    weak: ['fire'], resist: ['dark'], fly: true,
+    ai: [['pagina_cortante', 2], ['glosa_helada', 1], ['glosa_oscura', 1]],
+  },
 };
 
 // Formaciones de combate por zona. Las posiciones se reparten automáticamente.
@@ -327,9 +444,40 @@ export const FORMATIONS = {
   c4: ['guardian', 'constructo'],
   c5: ['constructo', 'velador', 'constructo'],
   centinela: ['brazo', 'centinela', 'brazo'],
+  // Sendero de Piedragris
+  s1: ['lobo_ceniza', 'lobo_ceniza'],
+  s2: ['halcon', 'halcon'],
+  s3: ['lobo_ceniza', 'halcon'],
+  s4: ['halcon', 'lobo_ceniza', 'halcon'],
+  s5: ['gargola_campanario', 'halcon'],
+  s6: ['lobo_ceniza', 'gargola_campanario', 'lobo_ceniza'],
+  // Patio del monasterio
+  m1: ['sombra_orante', 'sombra_orante'],
+  m2: ['gargola_campanario', 'sombra_orante'],
+  m3: ['sombra_orante', 'halcon', 'sombra_orante'],
+  zarza: ['brote', 'zarza', 'brote'],
+  // Claustro
+  k1: ['celador'],
+  k2: ['cirio', 'cirio'],
+  k3: ['sombra_orante', 'cirio'],
+  k4: ['celador', 'sombra_orante'],
+  k5: ['cirio', 'sombra_orante', 'cirio'],
+  // Archivo prohibido
+  a1: ['grimorio', 'grimorio'],
+  a2: ['tinta', 'grimorio'],
+  a3: ['celador', 'tinta'],
+  a4: ['grimorio', 'cirio', 'grimorio'],
+  a5: ['tinta', 'tinta'],
+  a6: ['celador', 'grimorio', 'tinta'],
+  biblio: ['bibliotecaria'],
 };
 
 // Posiciones fijas para formaciones especiales (en lugar del reparto automático).
 export const FORMATION_POS = {
   centinela: [[34, 92], [92, 108], [150, 92]],
+  zarza: [[34, 96], [92, 108], [150, 96]],
+  biblio: [[88, 108]],
 };
+
+// Dónde aparecen los tomos que invoca la Bibliotecaria.
+export const TOME_POS = [[34, 76], [150, 80], [140, 118]];

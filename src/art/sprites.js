@@ -621,6 +621,11 @@ export const LOOKS = {
   yara: { head: 'tail', body: 'tunic', pal: { h: '#2e2a3e', H: '#1c1a28', l: '#4e4a66', s: '#d9a47a', i: '#3a8a5a', a: '#c23a3a', A: '#7a2424', c: '#5a6a3a', C: '#3a4a26', g: '#c9a86b', p: '#3a3040', b: '#3a2a20' } },
   hooded: { head: 'hood', body: 'robe', pal: { a: '#6a6c78', A: '#45474f', S: '#3a2e2a', s: '#3a2e2a', c: '#62646f', C: '#3f414a', g: '#2c2c34', b: '#2a2420' } },
   oriol: { head: 'monk', body: 'robe', pal: { h: '#9a9aa6', H: '#62626e', s: '#e0b898', i: '#6a5a8a', c: '#62646f', C: '#3f414a', A: '#2c2c34', g: '#8a8c9e', b: '#2a2420' } },
+  monje: { head: 'monk', body: 'robe', pal: { h: '#5a4634', H: '#3a2c20', c: '#7d7f8f', C: '#545668', A: '#3a3c48', a: '#6a5a4a', g: '#d9b36a', b: '#3d2c22' } },
+  monje2: { head: 'monk', body: 'robe', pal: { h: '#8a8a96', H: '#5a5a66', c: '#6a5440', C: '#4a3a2a', A: '#3a2c20', a: '#7a5a3a', g: '#c9a86b', b: '#3d2c22' } },
+  lino: { head: 'monk', body: 'robe', pal: { h: '#b4562e', H: '#7d3420', c: '#8a6a44', C: '#5e482e', A: '#4a3a24', a: '#a8844a', g: '#d9b36a', b: '#4a3020' } },
+  severo: { head: 'elder', body: 'robe', pal: { h: '#e7e4ea', H: '#a9a4b2', w: '#f4f2f6', c: '#4a3a5a', C: '#2e2440', g: '#d9b36a', A: '#2a2030', a: '#6a5a7a', b: '#2a2020' } },
+  peregrino: { head: 'hood', body: 'robe', pal: { a: '#8a6a44', A: '#5e482e', S: '#c49a78', s: '#e0b898', c: '#7a6a52', C: '#54483a', g: '#c9a86b', b: '#3a2a20' } },
   hermit: { head: 'elder', body: 'robe', pal: { h: '#d8d0c0', H: '#9a9080', w: '#ece4d4', c: '#6a4a3a', C: '#4a3226', g: '#c9a86b', A: '#5a4a3a', a: '#8a6a4a', b: '#3a2a20' } },
 };
 
@@ -742,10 +747,13 @@ const OUTFITS = {
   chaleco: { o: '#5a6a3a', u: '#8a5a30', y: '#d8c078', tex: 'studs' },
   abrigo_pieles: { o: '#8a7462', u: '#e8e0d0', y: '#c9a86b', tex: 'studs' },
   tunica_escarcha: { o: '#4a7aa8', u: '#d8f0ff', y: '#7fe8ff', tex: 'runes' },
+  cuero_ibice: { o: '#8a6a4a', u: '#5a4030', y: '#d8c078', tex: 'studs' },
+  habito_vigilia: { o: '#3a3a5a', u: '#8a2a3a', y: '#e2b04a', tex: 'runes' },
+  coraza_gris: { o: '#7a7e8e', z: '#7a7e8e', u: '#2a2a3a', y: '#e2b04a', tex: 'chain' },
   loriga: { o: '#8a96a8', z: '#8a96a8', u: '#3a5a8a', y: '#d8dce8', tex: 'chain' },
   none: { o: '#cfc4a8', u: '#a08a6a', y: '#a08a6a' },
 };
-const ACCESSORY = { cinta: '#5aa03a', brazal: '#c48a3a', amuleto_jade: '#3ac08a', pluma: '#e8f0ff', anillo_vigor: '#ffd24a', bufanda: '#c8483a', talisman_velador: '#e2b04a' };
+const ACCESSORY = { cinta: '#5aa03a', brazal: '#c48a3a', amuleto_jade: '#3ac08a', pluma: '#e8f0ff', anillo_vigor: '#ffd24a', bufanda: '#c8483a', talisman_velador: '#e2b04a', rosario: '#c8843a', cascabel: '#e8e8f0', pluma_ceniza: '#ff7a3a' };
 // Fila de la frente (o de la cinta del sombrero) en cada cabeza del grupo
 const BAND_ROW = { spiky: 5, witch: 5, monk: 4, tail: 4 };
 
@@ -766,6 +774,14 @@ export const WEAPON_LOOKS = {
   daga_hueso: { type: 'dagger', pal: { v: '#e8e0c8', n: '#5a3a2a', f: '#8a7a5a', q: '#e8e0c8' }, blade: 4 },
   daga_acero: { type: 'dagger', pal: { v: '#c8d0dc', n: '#3e2c22', f: '#b08a4a', q: '#4ad0a0' }, blade: 5, gem: true },
   colmillo_viento: { type: 'dagger', pal: { v: '#b8f0e0', n: '#2a4a4a', f: '#e2b04a', q: '#7fffd0' }, blade: 6, gem: true },
+  espada_peregrino: { type: 'sword', pal: { v: '#c8ccd8', n: '#5a3a24', f: '#8a909e', q: '#c8ccd8' }, blade: 11 },
+  filo_visperas: { type: 'sword', pal: { v: '#f0f0ff', n: '#2a2a3a', f: '#c9963a', q: '#ffd56b' }, blade: 13, gem: true },
+  baculo_tejo: { type: 'staff', pal: { n: '#5a3a22', q: '#7ad07a', v: '#c8d0dc', f: '#3a5a2a' }, top: 'curl' },
+  cetro_ambar: { type: 'staff', pal: { n: '#7a5230', q: '#ffb347', v: '#f0e0c0', f: '#c9963a' }, top: 'quartz' },
+  maza_campanero: { type: 'mace', pal: { n: '#5a3a22', v: '#c9963a', f: '#6a5020', q: '#e2b04a' }, head: 'round' },
+  lucero_prior: { type: 'mace', pal: { n: '#2a2a3a', v: '#d8dce8', f: '#c9963a', q: '#ffd56b' }, head: 'star' },
+  daga_cuervo: { type: 'dagger', pal: { v: '#4a4a62', n: '#1e1a28', f: '#8a909e', q: '#ff4a4a' }, blade: 5, gem: true },
+  estilete_archivo: { type: 'dagger', pal: { v: '#e0e4ee', n: '#4a2e1c', f: '#c9963a', q: '#8a2f3a' }, blade: 6, gem: true },
 };
 
 /** Barra de un píxel con contorno; behind = solo pinta donde no hay nada (queda detrás). */
@@ -1017,6 +1033,8 @@ export function wispSprites(variant = 'shadow') {
     ghost: { body: '#3a74a6', eye: '#bff4ff', glint: '#ffffff', dark: '#08101a' },
     frost: { body: '#6a9ccc', eye: '#ffffff', glint: '#e8f8ff', dark: '#0a1420' },
     ruin: { body: '#9a7a3e', eye: '#fff0a0', glint: '#ffffff', dark: '#1a1208' },
+    ash: { body: '#7a6a62', eye: '#ffb347', glint: '#fff0c0', dark: '#140e0c' },
+    ink: { body: '#3a3450', eye: '#f0e6cc', glint: '#ffffff', dark: '#06040c' },
   }[variant];
   const rp = ramp(look.body, 6, 3);
   const frames = [0, 1, 2, 3].map((f) => sculpt(14, 16, (S) => {
@@ -1318,9 +1336,10 @@ const ENEMY_ART = {
       });
     });
   },
-  gargoyle(f) {
+  gargoyle(f, tint = null) {
     const flap = f % 2;
-    const stone = ramp('#848aa0', 6, 3), wing = ramp('#686e86', 6, 3);
+    const stone = ramp(tint ? tint.stone : '#848aa0', 6, 3), wing = ramp(tint ? tint.wing : '#686e86', 6, 3);
+    const eye = tint ? tint.eye : '#ff9a3a';
     return sculpt(58, 48, (S) => {
       const wingPts = (d) => {
         const x0 = 29, dy = flap ? -6 : 0;
@@ -1351,7 +1370,7 @@ const ENEMY_ART = {
       }, { round: 1.5, bias: 0.5 });
       S.layer(stone, (P) => { P.circ(32, 19, 6.5, X); P.ell(38, 22, 4, 3, X); }, { round: 'auto', noise: 0.45, rim: true });
       S.flat((P) => {
-        P.r(32, 17, 3, 2, '#ff9a3a'); P.p(33, 17, '#fff0b0'); P.r(37, 17, 2, 1, '#ff9a3a');
+        P.r(32, 17, 3, 2, eye); P.p(33, 17, '#fff0b0'); P.r(37, 17, 2, 1, eye);
         P.r(35, 24, 6, 1, '#24263a'); P.p(36, 25, '#e8e8f0'); P.p(39, 25, '#e8e8f0');
         // garras
         for (const x of [18, 21, 24, 32, 35, 38]) P.p(x, 46, '#e0e2ec');
@@ -1397,9 +1416,10 @@ const ENEMY_ART = {
   iceshard(f) { return ENEMY_ART.shard(f, { body: '#5aa0d0', core: ['#1a6a9a', '#7fe8ff', '#e0fbff'] }); },
   velador(f) { return ENEMY_ART.ghost(f, { body: '#c8a050', robe: '#8a6a3a', eye: '#fff0a0', face: ['#2a1a08', '#3a2810'] }); },
   armor2(f) { return ENEMY_ART.armor(f, { steel: '#a8885a', dark: '#6a5038', gold: '#d8c078', cape: '#3a6a5a', glow: ['#ffd27a', '#fff8e0'] }); },
-  raven(f) {
+  raven(f, tint = null) {
     const up = f % 2 === 0;
-    const plum = ramp('#3e3c5c', 6, 3), wing = ramp('#2e2c4a', 6, 3);
+    const plum = ramp(tint ? tint.plum : '#3e3c5c', 6, 3), wing = ramp(tint ? tint.wing : '#2e2c4a', 6, 3);
+    const eye = tint ? tint.eye : '#ff4a4a';
     return sculpt(52, 42, (S) => {
       const by = 24 + (up ? -1 : 1);
       // ala del fondo
@@ -1414,7 +1434,7 @@ const ENEMY_ART = {
         : [[28, by - 2], [20, by + 6], [8, by + 14], [12, by + 8], [5, by + 8], [14, by + 2], [10, by], [22, by - 3]], X), { round: 2.5, gain: 3, rim: true });
       S.flat((P) => {
         P.poly([[39, by - 8], [48, by - 5], [39, by - 3]], '#d8a83a'); P.line(39, by - 5, 46, by - 5, '#8a6420'); P.p(40, by - 8, '#f2d27a');
-        P.r(35, by - 9, 2, 2, '#ff4a4a'); P.p(35, by - 9, '#ffd0d0');
+        P.r(35, by - 9, 2, 2, eye); P.p(35, by - 9, '#ffd0d0');
         P.line(22, by + 7, 21, by + 11, '#d8a83a'); P.line(26, by + 7, 27, by + 11, '#d8a83a');
         P.r(19, by + 11, 4, 1, '#d8a83a'); P.r(26, by + 11, 4, 1, '#d8a83a');
         P.p(30, by - 10, '#8a88b8'); P.p(20, by - 4, '#6a68a0');
@@ -1477,6 +1497,135 @@ const ENEMY_ART = {
         P.line(8, 10 + b, 12, 14 + b, '#4ab0d0'); P.line(12, 14 + b, 9, 18 + b, '#4ab0d0');
         P.p(22, 30 + b, '#7fe8ff');
         P.r(11, 16 + b, 10, 2, '#c9963a'); P.r(11, 16 + b, 10, 1, '#f2d27a');
+      });
+    });
+  },
+
+  // ---------------------------------------------------------------- Capítulo III
+  ashwolf(f) { return ENEMY_ART.wolf(f, false, 1, { fur: '#6a5a56', mane: '#c8a890', eye: '#ffb347' }); },
+  hawk(f) { return ENEMY_ART.raven(f, { plum: '#7a5a3a', wing: '#5a402a', eye: '#ffd24a' }); },
+  gargoyle2(f) { return ENEMY_ART.gargoyle(f, { stone: '#8a8070', wing: '#6a6254', eye: '#7fe8ff' }); },
+  monkshade(f) { return ENEMY_ART.ghost(f, { body: '#4a3a62', robe: '#2e2444', eye: '#ff5f86', face: ['#0a0612', '#140c20'] }); },
+  armor3(f) { return ENEMY_ART.armor(f, { steel: '#7a7e8e', dark: '#44485a', gold: '#8a6a2a', cape: '#3a3a5a', glow: ['#ff8a3a', '#fff0c0'] }); },
+  inkslime(f) { return ENEMY_ART.slime(f, { body: '#3a3450', core: '#1a1428' }); },
+  /** Grimorio: un libro que vuela batiendo las tapas. */
+  bookwing(f) {
+    const lift = [0, 1, 2, 1][f] * 3;
+    const cover = ramp('#7a2a34', 6, 3), page = ramp('#e8dcc0', 5, 3);
+    return sculpt(46, 40, (S) => {
+      const cx = 23, cy = 22;
+      S.layer(cover, (P) => {
+        P.poly([[cx, cy - 2], [cx - 20, cy - 8 - lift], [cx - 21, cy + 4 - lift], [cx, cy + 8]], X);
+        P.poly([[cx, cy - 2], [cx + 20, cy - 8 - lift], [cx + 21, cy + 4 - lift], [cx, cy + 8]], X);
+      }, { round: 2, rim: true, gain: 3.6 });
+      S.layer(page, (P) => {
+        P.poly([[cx, cy - 1], [cx - 17, cy - 6 - lift], [cx - 18, cy + 2 - lift], [cx, cy + 6]], X);
+        P.poly([[cx, cy - 1], [cx + 17, cy - 6 - lift], [cx + 18, cy + 2 - lift], [cx, cy + 6]], X);
+      }, { round: 1.5, bias: 0.6, contour: false });
+      S.flat((P) => {
+        for (let i = 0; i < 3; i++) {
+          P.line(cx - 15, cy - 4 - lift + i * 2, cx - 3, cy + i * 2, '#8a7a6a');
+          P.line(cx + 3, cy + i * 2, cx + 15, cy - 4 - lift + i * 2, '#8a7a6a');
+        }
+        P.r(cx - 1, cy - 2, 2, 11, '#4a1a20');
+        P.p(cx - 20, cy - 8 - lift, '#e2b04a'); P.p(cx + 20, cy - 8 - lift, '#e2b04a');
+        P.ell(cx, cy + 2, 3, 2, '#1a0a10'); P.r(cx - 1, cy + 1, 2, 2, '#ff5f86'); P.p(cx - 1, cy + 1, '#ffffff');
+        P.r(6 + f * 2, 34 - f, 3, 2, '#e8dcc0'); P.r(36 - f, 32 + (f % 2), 2, 3, '#d8ccb0');
+      });
+    });
+  },
+  /** Cirio Errante: una vela derretida con cara y una llama violeta. */
+  candle(f) {
+    const fl = [0, 1, 2, 1][f];
+    const wax = ramp('#e8dcc0', 6, 3), holder = ramp('#8a6a2a', 5, 2);
+    return sculpt(30, 46, (S) => {
+      S.layer(holder, (P) => { P.ell(15, 42, 11, 3, X); P.r(6, 38, 18, 4, X); }, { round: 2, rim: true });
+      S.layer(wax, (P) => { P.r(8, 14, 14, 25, X); P.ell(15, 14, 7, 2, X); P.circ(9, 24, 3, X); P.circ(21, 30, 2.5, X); P.r(7, 26, 2, 8, X); }, { round: 3, rim: true, gain: 3.4 });
+      S.flat((P) => {
+        P.r(11, 14, 2, 6, wax[5]); P.r(18, 15, 1, 4, wax[4]);
+        P.r(11, 22, 2, 3, '#2a1a30'); P.r(17, 22, 2, 3, '#2a1a30'); P.p(11, 22, '#ffb347'); P.p(17, 22, '#ffb347');
+        P.r(13, 28, 4, 2, '#2a1a30');
+        P.r(15, 9, 1, 4, '#2a1a1a');
+        P.ell(15, 7 - (fl % 2), 3, 5, '#7a3ab0'); P.ell(15, 7, 2, 3, '#c87aff'); P.r(15, 5, 1, 3, '#fff0ff');
+        P.p(13 + fl, 1, '#c87aff');
+      });
+    });
+  },
+  /** Brote Umbrío: el capullo que acompaña a la Zarza. */
+  sprout(f) {
+    const b = [0, 1, 1, 0][f];
+    const stem = ramp('#2a1a40', 6, 3), bud = ramp('#4a2a6a', 6, 3);
+    return sculpt(36, 40, (S) => {
+      S.layer(stem, (P) => { P.stroke(18, 38, 16, 22, 3, 2, X); P.stroke(16, 30, 7, 26 - b, 1.5, 1, X); P.stroke(19, 28, 29, 24 + b, 1.5, 1, X); P.ell(18, 37, 9, 2, X); }, { round: 2, noise: 0.4 });
+      S.layer(bud, (P) => { P.ell(16, 15 + b, 10, 10, X); P.poly([[9, 9 + b], [16, 1 + b], [23, 9 + b]], X); }, { round: 'auto', rim: true, gain: 4 });
+      S.flat((P) => {
+        for (const [x, y] of [[6, 13], [26, 13], [10, 23], [23, 22], [16, 5]]) { P.p(x, y + b, '#c88aff'); P.p(x + (x < 16 ? -1 : 1), y + b - 1, '#c88aff'); }
+        P.r(11, 14 + b, 3, 2, '#ff5f86'); P.r(19, 14 + b, 3, 2, '#ff5f86'); P.p(11, 14 + b, '#ffffff'); P.p(19, 14 + b, '#ffffff');
+        P.r(12, 19 + b, 9, 2, '#120818'); for (let i = 0; i < 4; i++) P.p(13 + i * 2, 19 + b, '#e8e0f0');
+        P.ell(7, 26 - b, 3, 1, '#3a6a3a'); P.ell(29, 24 + b, 3, 1, '#3a6a3a');
+      });
+    });
+  },
+  /** Zarza Umbría: un nudo de tallos de sombra con un ojo en el capullo. */
+  bramble(f) {
+    const w = [0, 1, 2, 1][f];
+    const vine = ramp('#2a1840', 6, 3), bulb = ramp('#4a2868', 6, 3), petal = ramp('#7a2a5a', 5, 2);
+    const spines = [];
+    return sculpt(92, 84, (S) => {
+      S.layer(vine, (P) => { P.ell(46, 80, 38, 3, X); for (const [x0, x1] of [[10, 30], [82, 62], [24, 40], [70, 54]]) P.stroke(x0, 80, x1, 58, 3, 2, X); }, { round: 2, noise: 0.5 });
+      S.layer(vine, (P) => {
+        for (let k = 0; k < 7; k++) {
+          const a0 = (k / 7) * Math.PI * 2 + 0.2;
+          let px = 46, py = 44;
+          for (let i = 0; i < 13; i++) {
+            const a = a0 + Math.sin(i * 0.55 + k * 1.3 + w * 0.35) * 0.55;
+            const nx = px + Math.cos(a) * 3, ny = py + Math.sin(a) * 2.7;
+            P.stroke(px, py, nx, ny, 2.8 - i * 0.15, 2.6 - i * 0.15, X);
+            if (i % 3 === 2) spines.push([Math.round(nx), Math.round(ny), Math.cos(a + 1.4), Math.sin(a + 1.4)]);
+            px = nx; py = ny;
+          }
+        }
+      }, { round: 2, rim: true, noise: 0.4, gain: 3.6 });
+      S.layer(bulb, (P) => P.ell(46, 42, 15, 16, X), { round: 'auto', rim: true, gain: 4.4 });
+      S.layer(petal, (P) => {
+        for (let i = 0; i < 5; i++) {
+          const a = -Math.PI / 2 + (i - 2) * 0.5;
+          P.poly([[46 + Math.cos(a) * 6, 30 + Math.sin(a) * 4], [46 + Math.cos(a - 0.25) * 17, 29 + Math.sin(a - 0.25) * 15], [46 + Math.cos(a + 0.25) * 17, 29 + Math.sin(a + 0.25) * 15]], X);
+        }
+      }, { round: 2, rim: true });
+      S.flat((P) => {
+        for (const [x, y, dx, dy] of spines) { P.p(x + Math.round(dx * 3), y + Math.round(dy * 3), '#c88aff'); P.p(x + Math.round(dx * 2), y + Math.round(dy * 2), '#8a5ab8'); }
+        P.ell(46, 42, 7, 5, '#120818'); P.ell(46, 42, 5, 4, '#ff5f86'); P.r(45, 39, 2, 7, '#1a0410'); P.p(43, 40, '#ffffff');
+        P.r(39, 52, 15, 2, '#120818'); for (let i = 0; i < 7; i++) P.p(40 + i * 2, 52 + (i % 2), '#e8e0f0');
+      });
+    });
+  },
+  /** Bibliotecaria de Ceniza: el espíritu del archivo, con su libro y sus páginas en órbita. */
+  librarian(f) {
+    const w = [0, 1, 2, 1][f];
+    const robe = ramp('#5a5660', 6, 3), ash = ramp('#8a8590', 6, 3), book = ramp('#6a2a2a', 5, 2), page = ramp('#efe4c8', 4, 2);
+    return sculpt(90, 96, (S) => {
+      S.layer(robe, (P) => {
+        P.poly([[30, 34], [60, 34], [70, 80], [20, 80]], X);
+        for (let i = 0; i < 9; i++) { const x = 21 + i * 6, dy = (i + w) % 3; P.poly([[x, 79], [x + 6, 79], [x + 3, 86 + dy * 2]], X); }
+      }, { round: 5, rim: true, noise: 0.35, gain: 3.8 });
+      S.layer(robe, (P) => { P.stroke(32, 38, 23, 55, 5, 4, X); P.stroke(58, 38, 66, 52, 5, 4, X); }, { round: 3, rim: true, noise: 0.3 });
+      S.layer(ash, (P) => { P.circ(45, 22, 13, X); P.poly([[32, 24], [45, 4], [58, 24]], X); P.poly([[31, 24], [59, 24], [62, 38], [28, 38]], X); }, { round: 'auto', rim: true, gain: 4.2 });
+      S.layer(book, (P) => { P.poly([[26, 54], [45, 58], [45, 66], [24, 62]], X); P.poly([[45, 58], [66, 52], [68, 60], [45, 66]], X); }, { round: 1.5, rim: true });
+      S.layer(page, (P) => { P.poly([[28, 53], [45, 57], [45, 63], [27, 59]], X); P.poly([[45, 57], [64, 51], [65, 57], [45, 63]], X); }, { round: 1, bias: 0.5, contour: false });
+      S.flat((P) => {
+        P.ell(45, 24, 8, 7, '#1a1418'); P.ell(45, 25, 6, 5, '#241c22');
+        P.r(41, 22, 2, 3, '#ff8a3a'); P.r(48, 22, 2, 3, '#ff8a3a'); P.p(41, 22, '#fff0c0'); P.p(48, 22, '#fff0c0');
+        P.r(22, 55, 4, 3, ash[4]); P.r(65, 51, 4, 3, ash[4]);
+        for (let i = 0; i < 3; i++) { P.line(30, 55 + i * 2, 43, 58 + i * 2, '#8a6a4a'); P.line(47, 58 + i * 2, 62, 53 + i * 2, '#8a6a4a'); }
+        P.r(44, 56, 2, 9, '#3a1a1a');
+        const a = (f / 4) * Math.PI * 2;
+        for (let k = 0; k < 5; k++) {
+          const ang = a + (k * Math.PI * 2) / 5, x = 45 + Math.cos(ang) * 38, y = 46 + Math.sin(ang) * 12;
+          P.poly([[x - 3, y - 2], [x + 3, y - 3], [x + 4, y + 2], [x - 2, y + 3]], k % 2 ? '#efe4c8' : '#d8ccb0');
+          P.p(x, y, '#8a7a6a');
+        }
+        for (let i = 0; i < 8; i++) P.p(20 + ((i * 53 + f * 7) % 50), 90 - ((i * 17 + f * 5) % 30), i % 2 ? '#ff8a3a' : '#c8583a');
       });
     });
   },

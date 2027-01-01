@@ -44,7 +44,8 @@ export class Member {
     return out;
   }
 
-  get skills() { return this.def.skills.filter(([lv]) => lv <= this.level).map(([, id]) => id); }
+  // algunas se aprenden por la historia y no sólo por nivel: llevan un indicador de G
+  get skills() { return this.def.skills.filter(([lv, , flag]) => lv <= this.level && (!flag || G.flag(flag))).map(([, id]) => id); }
   get toNext() { return this.level >= MAX_LEVEL ? 0 : expForLevel(this.level + 1) - this.exp; }
 
   /** Suma experiencia; devuelve los niveles subidos con las mejoras y habilidades aprendidas. */

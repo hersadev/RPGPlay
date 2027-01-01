@@ -5,6 +5,7 @@
 // Las coordenadas de objetos, PNJ y eventos son de casilla (x, y).
 
 import { MAPS2 } from './maps2.js';
+import { MAPS3 } from './maps3.js';
 
 export const MAPS = {
   casa: {
@@ -69,7 +70,7 @@ export const MAPS = {
       'TT...........,..::........~~....T.TT',
       'TT.........T....::........~~.T....TT',
       'TT.T..:......b..::.......R~~......TT',
-      'TT....::::::::::::::::....~~..""".TT',
+      '::::::::::::::::::::::....~~..""".TT',
       'TT..""...f......f.......,,~~.."T..TT',
       'TTT......fccccccf.....b...~~.....TTT',
       'TTTT........TT........T...~~.T..TTTT',
@@ -86,6 +87,7 @@ export const MAPS = {
       { type: 'sign', x: 15, y: 7 },
       { type: 'sign', x: 22, y: 7 },
       { type: 'sign', x: 33, y: 11 },
+      { type: 'sign', x: 2, y: 19 },
       { type: 'scarecrow', x: 31, y: 14 },
       { type: 'herbs', x: 32, y: 9 }, { type: 'herbs', x: 33, y: 9 }, { type: 'herbs', x: 32, y: 10 }, { type: 'herbs', x: 33, y: 10 },
       { type: 'herbs', x: 29, y: 9 }, { type: 'herbs', x: 29, y: 10 },
@@ -102,6 +104,7 @@ export const MAPS = {
       { x: 21, y: 19, text: 'La casa de Gil. Está cerrada; Gil anda por la plaza.' },
       { x: 31, y: 6, text: 'La casa de Mirel. La puerta está atrancada.' },
       { x: 33, y: 11, text: '«Al este: Paso de Escarcha. Camino cerrado en invierno.»', textCh2: '«Al este: Paso de Escarcha.» Alguien ha tachado «cerrado en invierno».' },
+      { x: 2, y: 19, text: '«Al oeste: Monasterio de Piedragris. Camino de peregrinos.»' },
     ],
     chests: [],
     sparkles: [
@@ -122,10 +125,12 @@ export const MAPS = {
       { x: 21, y: 6, to: 'posada', tx: 7, ty: 8, dir: 'up', sfx: 'door' },
       { x: 16, y: 0, w: 2, to: 'bosque', tx: 19, ty: 54, dir: 'up', cond: 'mirelJoined' },
       { x: 35, y: 12, to: 'paso', tx: 1, ty: 22, dir: 'right', cond: 'ch2' },
+      { x: 0, y: 20, to: 'sendero', tx: 38, ty: 27, dir: 'left', cond: 'ch3' },
     ],
     triggers: [
       { x: 16, y: 1, w: 2, h: 1, script: 'gate_block', unless: 'mirelJoined', repeat: true },
       { x: 34, y: 12, w: 1, h: 1, script: 'east_block', unless: 'ch2', repeat: true },
+      { x: 1, y: 20, w: 1, h: 1, script: 'west_block', unless: 'ch3', repeat: true },
     ],
   },
 
@@ -372,4 +377,4 @@ export const MAPS = {
   },
 };
 
-Object.assign(MAPS, MAPS2);
+Object.assign(MAPS, MAPS2, MAPS3);

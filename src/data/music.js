@@ -266,6 +266,83 @@ Music.register('fanfare', {
   });
 }
 
+// ------------------------------------------------------------------ Sendero de Piedragris
+{
+  const ch = ['G', 'D', 'Em', 'C', 'G', 'D', 'C', 'D', 'Em', 'Bm', 'C', 'G', 'Am', 'D', 'G', 'G'];
+  Music.register('pilgrim', {
+    bpm: 96,
+    tracks: [
+      { inst: 'soft', div: 2, notes: bars([
+        'D5 - - - B4 - G4 -', 'A4 - - - F#4 - D4 -', 'E4 - G4 - B4 - E5 -', 'E5 - - - D5 - C5 -',
+        'B4 - - - D5 - G5 -', 'F#5 - - - E5 - D5 -', 'E5 - D5 - C5 - B4 -', 'A4 - - - - - - -',
+        'G4 - B4 - E5 - - -', 'D5 - - - F#4 - B4 -', 'C5 - - - E5 - G5 -', 'D5 - - - B4 - G4 -',
+        'A4 - C5 - E5 - D5 C5', 'B4 - - - A4 - F#4 -', 'G4 - - - - - - -', '. . . . D5 - - -',
+      ]) },
+      { inst: 'pluck', div: 2, vol: 0.75, notes: arp(ch, 3, [0, '.', 2, '.', 3, '.', 2, '.']) },
+      { inst: 'bass', div: 2, notes: bassLine(ch, 2, 'R - - - F - R -') },
+      { inst: 'pad', div: 2, vol: 0.7, notes: bassLine(ch, 3, 'T - - - - - - -') },
+      { inst: 'drums', div: 2, vol: 0.4, notes: rep('t . . . x . . .', 16) },
+    ],
+  });
+}
+
+// ------------------------------------------------------------------ Monasterio de Piedragris (canto en quintas)
+{
+  const ch = ['Dm', 'C', 'Dm', 'Am', 'F', 'C', 'Dm', 'Dm'];
+  Music.register('monastery', {
+    bpm: 64,
+    tracks: [
+      { inst: 'soft', div: 2, notes: bars([
+        'D4 - - - F4 - G4 -', 'A4 - - - G4 - E4 -', 'F4 - - - E4 - D4 -', 'C4 - - - E4 - - -',
+        'F4 - - - A4 - C5 -', 'G4 - - - E4 - C4 -', 'D4 - - - E4 - F4 E4', 'D4 - - - - - - -',
+      ]) },
+      { inst: 'soft', div: 2, vol: 0.5, notes: bars([
+        'A4 - - - C5 - D5 -', 'E5 - - - D5 - B4 -', 'C5 - - - B4 - A4 -', 'G4 - - - B4 - - -',
+        'C5 - - - E5 - G5 -', 'D5 - - - B4 - G4 -', 'A4 - - - B4 - C5 B4', 'A4 - - - - - - -',
+      ]) },
+      { inst: 'pad', div: 2, vol: 1.3, notes: bassLine(ch, 3, 'R - - - - - - -') },
+      { inst: 'pad', div: 2, vol: 0.9, notes: bassLine(ch, 3, 'F - - - - - - -') },
+      { inst: 'bass', div: 2, notes: bassLine(ch, 1, 'R - - - - - - -') },
+      { inst: 'bell', div: 2, vol: 0.35, notes: bars(['D6 . . . . . . .', '. . . . . . . .', '. . . . A5 . . .', '. . . . . . . .', 'C6 . . . . . . .', '. . . . . . . .', '. . . . A5 . . .', 'D6 . . . . . . .']) },
+    ],
+  });
+}
+
+// ------------------------------------------------------------------ Archivo prohibido
+{
+  const ch = ['Em', 'Em', 'C', 'C', 'Am', 'B', 'Em', 'B'];
+  Music.register('archive', {
+    bpm: 72,
+    tracks: [
+      { inst: 'bell', div: 2, notes: bars([
+        'B4 - - - . . E5 -', 'G5 - F#5 - E5 - . .', 'E5 - - - . . G5 -', 'C6 - B5 - G5 - . .',
+        'A5 - - - E5 - C5 -', 'D#5 - - - F#5 - B5 -', 'G5 - F#5 - E5 - B4 -', 'D#5 - - - - - - -',
+      ]) },
+      { inst: 'arp', div: 4, vol: 0.55, notes: arp(ch, 3, [0, '.', 2, '.', 1, '.', 2, '.', 3, '.', 2, '.', 1, '.', 2, '.']) },
+      { inst: 'pad', div: 2, vol: 1.1, notes: bassLine(ch, 3, 'R - - - - - - -') },
+      { inst: 'bass', div: 2, notes: bassLine(ch, 1, 'R - - - - - F -') },
+      { inst: 'drums', div: 4, vol: 0.45, notes: rep('t . . . . . . . . . t . . . . .', 8) },
+    ],
+  });
+}
+
+// ------------------------------------------------------------------ Lamento (revelaciones)
+{
+  const ch = ['Am', 'F', 'C', 'G', 'Am', 'F', 'E', 'E'];
+  Music.register('sorrow', {
+    bpm: 58,
+    tracks: [
+      { inst: 'soft', div: 2, notes: bars([
+        'E5 - - - D5 - C5 -', 'A4 - - - - - C5 -', 'G4 - - - E4 - G4 -', 'D5 - - - - - - -',
+        'C5 - - - B4 - A4 -', 'F5 - - - E5 - D5 -', 'B4 - - - C5 - D5 -', 'G#4 - - - - - - -',
+      ]) },
+      { inst: 'arp', div: 4, vol: 0.5, notes: arp(ch, 3, [0, '.', 1, '.', 2, '.', 1, '.', 3, '.', 2, '.', 1, '.', 2, '.']) },
+      { inst: 'pad', div: 2, vol: 1.2, notes: bassLine(ch, 3, 'T - - - - - - -') },
+      { inst: 'bass', div: 2, notes: bassLine(ch, 1, 'R - - - - - - -') },
+    ],
+  });
+}
+
 // ------------------------------------------------------------------ Jingles
 Music.register('gameover', {
   bpm: 60, loop: false,

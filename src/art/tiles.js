@@ -40,6 +40,16 @@ export const PALETTES = {
     p1: '#26342c', p2: '#33463a', p3: '#46604c', p4: '#62806a',
     cliff1: '#6a6658', cliff2: '#4a4638', cliff3: '#8a8674',
   },
+  // Sendero y patio de Piedragris: hierba seca de altura, tierra ocre y pinos oscuros.
+  mountain: {
+    g1: '#7a8450', g2: '#636c40', g3: '#949c62', g4: '#b4b87c',
+    d1: '#9a8262', d2: '#7e684c', d3: '#b49c78', d4: '#5e4c38',
+    w1: '#2a5070', w2: '#386688', w3: '#7eb0d0', w4: '#d0e8f4',
+    c1: '#4a5a34', c2: '#5c6e3e', c3: '#7a8a50', c4: '#9aa866',
+    t1: '#5a4432', t2: '#3c2c20', t3: '#7a5e44',
+    p1: '#1f3a32', p2: '#2a4a3e', p3: '#3a604c', p4: '#58806a',
+    cliff1: '#6e6a66', cliff2: '#4c4844', cliff3: '#908c86',
+  },
 };
 
 // ------------------------------------------------------------------ Terreno
@@ -285,7 +295,7 @@ function wall(P, ox, oy, x, y, n, style, outdoor) {
   const front = below !== 'W' && below !== 'x';
   if (!front && outdoor && style === 'stone') { wallTop(P, ox, oy, x, y, n); return; }
   if (!front) {
-    P.r(ox, oy, T, T, style === 'stone' ? '#1c1d26' : '#24181a');
+    P.r(ox, oy, T, T, style === 'stone' ? '#1c1d26' : style === 'library' ? '#1e1410' : '#24181a');
     // remate superior hacia las zonas transitables
     const open = (c) => c !== 'W' && c !== 'x';
     if (open(n(0, -1))) P.r(ox, oy, T, 2, style === 'stone' ? '#4a4c5c' : '#4a3224');
@@ -293,6 +303,7 @@ function wall(P, ox, oy, x, y, n, style, outdoor) {
     if (open(n(1, 0))) P.r(ox + T - 2, oy, 2, T, style === 'stone' ? '#3a3c4a' : '#3a2820');
     return;
   }
+  if (style === 'library') { bookWall(P, ox, oy, x, y); return; }
   if (style === 'stone') {
     // sillares en aparejo trabado con bisel; más oscuros hacia el zócalo
     const bases = ['#4d4f5e', '#535465', '#484a5a'];
@@ -319,6 +330,35 @@ function wall(P, ox, oy, x, y, n, style, outdoor) {
     P.r(ox, oy + T - 4, T, 4, '#6b4628');
     P.r(ox, oy + T - 4, T, 1, '#8a5c38');
   }
+}
+
+const BOOK_COLS = ['#8a2f3a', '#2f4f8a', '#3f6a34', '#a8742a', '#5a3a7a', '#7a5a3a', '#2a5a5a', '#6a2a2a'];
+/** Cara de un muro del archivo: estantería con libros de lomos variados, polvo y algún hueco. */
+function bookWall(P, ox, oy, x, y) {
+  P.r(ox, oy, T, T, '#4a2e1c');
+  P.r(ox, oy, T, 1, '#7a5232'); P.r(ox, oy + 7, T, 1, '#6b4628'); P.r(ox, oy + 8, T, 1, '#2e1c12');
+  P.r(ox, oy + 15, T, 1, '#1e120c');
+  for (const shelfY of [1, 9]) {
+    P.r(ox, oy + shelfY, T, 6, '#24160e');
+    let bx = ox + (hash(x, y + shelfY, 21) < 0.5 ? 0 : 1);
+    while (bx < ox + T) {
+      const bw = 1 + Math.floor(hash(bx, y * 3 + shelfY, 22) * 3);
+      const gap = hash(bx, y + shelfY, 23) < 0.08;
+      if (!gap) {
+        const bh = 4 + Math.floor(hash(bx, y + shelfY, 24) * 3);
+        const col = BOOK_COLS[Math.floor(hash(bx, y + shelfY, 25) * BOOK_COLS.length)];
+        const top = oy + shelfY + 6 - bh;
+        const tilt = hash(bx, y + shelfY, 26) < 0.06 && bw === 1;
+        P.r(bx, top + (tilt ? 1 : 0), Math.min(bw, ox + T - bx), bh - (tilt ? 1 : 0), col);
+        P.r(bx, top, 1, bh, tone(col, 1));
+        if (bh > 4) P.r(bx, top + 2, Math.min(bw, ox + T - bx), 1, '#d9b36a');
+      }
+      bx += bw + (gap ? 2 : 0);
+    }
+  }
+  // telarañas y polvo en algún rincón
+  if (hash(x, y, 27) < 0.12) { P.line(ox + 11, oy + 1, ox + 15, oy + 5, '#8a8494'); P.line(ox + 13, oy + 1, ox + 15, oy + 3, '#8a8494'); }
+  P.r(ox, oy + 14, T, 1, '#3a2418');
 }
 
 /** Desgaste de los muros a la intemperie: grietas, enredaderas, sillares caídos y manchas de humedad. */
@@ -954,6 +994,10 @@ const MURALS = [
   (P) => { P.circ(16, 10, 5, '#c9963a'); P.r(2, 10, 28, 4, '#3a3c4a'); for (let i = 0; i < 5; i++) P.line(16, 10, 6 + i * 5, 1, '#9a7a3a'); },
   // 3: figuras que entran en una torre y no salen
   (P) => { P.r(13, 1, 6, 12, '#6a6d80'); P.r(15, 9, 2, 4, '#2a2a36'); for (const x of [3, 7, 23, 27]) { P.r(x, 7, 2, 6, '#8a8ea0'); P.p(x, 6, '#8a8ea0'); } },
+  // 4: tres campanas bajo un arco (placa del Canto de Vísperas)
+  (P) => { P.r(3, 2, 26, 1, '#6a6d80'); for (const [x, r] of [[8, 4], [16, 3], [24, 2]]) { P.line(x, 2, x, 4, '#6a6d80'); P.poly([[x - r, 5 + r * 2], [x - r + 1, 5], [x + r - 1, 5], [x + r, 5 + r * 2]], '#c9963a'); } for (let x = 4; x < 29; x += 3) P.p(x, 13, '#8a8ea0'); },
+  // 5: un farero en lo alto de una torre; su sombra se alarga hasta el mar
+  (P) => { P.r(6, 3, 5, 10, '#6a6d80'); P.r(7, 1, 3, 2, '#c9963a'); P.p(8, 0, '#ffd56b'); P.line(11, 12, 29, 12, '#2a2a36'); P.line(11, 11, 28, 9, '#3a3c4a'); for (let x = 14; x < 30; x += 4) P.p(x, 13, '#3a5a7a'); },
 ];
 function mural(scene) {
   return paint(32, 15, (P) => {
@@ -1014,6 +1058,103 @@ function altar() {
     P.r(4, 6, 40, 3, '#6a6d80'); P.r(4, 6, 40, 1, '#9a9dae');
     for (let x = 6; x < 44; x += 8) P.r(x, 12, 4, 8, '#4d4f5e');
     P.ell(24, 6, 5, 2, '#2a2a36'); P.ell(24, 6, 3, 1, '#3a2030');
+  }));
+}
+
+// ------------------------------------------------------------------ Capítulo III
+
+/** Campana en su yugo de madera. size: 0 menor, 1 mediana, 2 mayor. */
+function bell(size, f) {
+  return finish(paint(20, 34, (P) => {
+    P.r(1, 0, 18, 3, '#6b4628'); P.r(1, 0, 18, 1, '#9a6a42');
+    P.r(2, 3, 2, 29, '#5d3c24'); P.r(16, 3, 2, 29, '#5d3c24'); P.r(1, 30, 18, 4, '#4a3020');
+    const r = [3, 4, 6][size], top = 5, sw = [0, 1, 0, -1][f];
+    P.r(9, 3, 2, 2, '#3a3c4a');
+    const bx = 10 + sw;
+    P.poly([[bx - r, top + r * 2 + 2], [bx - r + 2, top], [bx + r - 2, top], [bx + r, top + r * 2 + 2]], '#a8742a');
+    P.r(bx - r - 1, top + r * 2 + 1, r * 2 + 2, 2, '#c9963a');
+    P.line(bx - r + 2, top + 1, bx - r + 1, top + r * 2, '#e2b04a');
+    P.r(bx - 1, top + r * 2 + 3, 2, 2, '#4a3a2a');
+    // cuerda
+    P.r(bx, top + r * 2 + 5, 1, 30 - (top + r * 2 + 5), '#c4a274');
+  }));
+}
+
+/** Atril de madera; con libro (lit) o vacío. */
+function lectern(lit, f) {
+  return finish(paint(16, 26, (P) => {
+    P.r(6, 12, 4, 12, '#6b4628'); P.r(6, 12, 1, 12, '#8a5c38'); P.r(3, 22, 10, 3, '#4a3020');
+    P.poly([[1, 12], [15, 12], [13, 6], [3, 6]], '#8a5c38'); P.r(1, 12, 14, 1, '#5d3c24');
+    if (lit) {
+      P.poly([[3, 11], [8, 10], [8, 5], [4, 6]], '#f0e6cc'); P.poly([[8, 10], [13, 11], [12, 6], [8, 5]], '#e0d4b4');
+      P.r(8, 5, 1, 6, '#8a6a4a');
+      for (let i = 0; i < 3; i++) { P.r(4, 7 + i, 3, 1, '#8a7a6a'); P.r(9, 7 + i, 3, 1, '#8a7a6a'); }
+      P.p(6 + (f % 2), 3, '#ffd56b'); P.p(10 - (f % 2), 2, '#fff2b0');
+    }
+  }));
+}
+
+/** Candelabro de tres velas. */
+function candles(f) {
+  return finish(paint(16, 24, (P) => {
+    P.r(7, 10, 2, 12, '#8a6a2a'); P.r(4, 21, 8, 2, '#6a5020'); P.r(3, 23, 10, 1, '#4a3a1a');
+    P.r(2, 10, 12, 1, '#a8842a'); P.r(2, 8, 1, 2, '#a8842a'); P.r(13, 8, 1, 2, '#a8842a');
+    for (const [x, h] of [[2, 4], [7, 6], [13, 4]]) {
+      P.r(x - 1, 10 - h, 3, h, '#f0e8d4'); P.r(x - 1, 10 - h, 1, h, '#ffffff');
+      const fl = (f + x) % 3;
+      P.r(x, 7 - h - fl % 2, 1, 2 + (fl === 1 ? 1 : 0), '#ffb347'); P.p(x, 8 - h, '#fff2b0');
+    }
+  }));
+}
+
+function bookpile() {
+  return finish(paint(16, 14, (P) => {
+    const cols = ['#8a2f3a', '#2f4f8a', '#a8742a', '#3f6a34', '#5a3a7a'];
+    for (let i = 0; i < 5; i++) {
+      const w = 12 - (i % 2) * 2 - Math.floor(i / 2), x = 2 + (i % 2) + (i === 4 ? 2 : 0), y = 11 - i * 2;
+      P.r(x, y, w, 2, cols[i]); P.r(x, y, w, 1, '#f0e6cc'); P.r(x + w - 1, y, 1, 2, '#5a4030');
+    }
+    P.poly([[9, 1], [14, 3], [13, 4], [8, 2]], '#e0d4b4');
+  }));
+}
+
+/** Banco de madera de la capilla. */
+function bench() {
+  return finish(paint(32, 16, (P) => {
+    P.r(1, 2, 30, 4, '#7f5433'); P.r(1, 2, 30, 1, '#a8744a');
+    P.r(1, 8, 30, 3, '#8a5c38'); P.r(1, 8, 30, 1, '#a8744a');
+    for (const x of [2, 15, 28]) P.r(x, 6, 2, 10, '#5d3c24');
+  }));
+}
+
+/** Zarzas de sombra que tapan una puerta. */
+function thornWall(f) {
+  return finish(paint(48, 36, (P) => {
+    const sway = [0, 1, 0, -1][f];
+    for (let i = 0; i < 26; i++) {
+      const x0 = 2 + (i * 17) % 44, y0 = 35 - (i * 7) % 14;
+      const x1 = x0 + Math.round(Math.sin(i * 1.7) * 10) + sway, y1 = 2 + (i * 11) % 18;
+      P.stroke(x0, y0, x1, y1, 2.2, 1, i % 3 ? '#2a1640' : '#3c2058');
+      for (let k = 1; k < 4; k++) {
+        const tx = x0 + ((x1 - x0) * k) / 4, ty = y0 + ((y1 - y0) * k) / 4;
+        P.line(tx, ty, tx + (k % 2 ? 3 : -3), ty - 2, '#5a3a86');
+      }
+    }
+    for (const [x, y] of [[10, 14], [30, 9], [38, 22], [20, 26]]) { P.r(x, y, 2, 2, '#ff5f86'); P.p(x, y, '#ffd0dc'); }
+  }));
+}
+
+/** Puerta del archivo: hierro negro con tres cerraduras en forma de libro. */
+function archiveDoor() {
+  return finish(paint(48, 40, (P) => {
+    P.r(0, 0, 48, 40, '#2e2a34');
+    for (let y = 2; y < 40; y += 6) P.r(0, y, 48, 1, '#3e3a46');
+    for (let x = 4; x < 48; x += 10) P.r(x, 0, 1, 40, '#1e1a24');
+    P.r(0, 0, 48, 2, '#5a5666'); P.r(0, 38, 48, 2, '#18141c');
+    for (const x of [8, 21, 34]) {
+      P.r(x, 14, 7, 10, '#6a5020'); P.r(x + 1, 15, 5, 8, '#1a1418'); P.r(x + 3, 15, 1, 8, '#4a3a2a');
+    }
+    P.r(23, 28, 2, 6, '#1a1418');
   }));
 }
 
@@ -1085,6 +1226,14 @@ export function objectArt(type, opts = {}) {
     case 'campfire': return cached('campfire', () => ({ frames: [0, 1, 2, 3].map(campfire), ox: -1, oy: -2, fps: 8, light: { x: 8, y: 6, r: 70, c: [255, 150, 70], i: 1, flicker: true } }));
     case 'altar': return cached('altar', () => ({ frames: [altar()], ox: -1, oy: -10, w: 3, h: 1 }));
     case 'doorway': return cached(`doorway:${opts.w}:${opts.h}`, () => ({ frames: [doorway(opts.w || 3, opts.h || 2)], ox: 0, oy: 0, ground: true, solid: false, w: opts.w || 3, h: opts.h || 2 }));
+    case 'bell': return cached(`bell:${opts.size || 0}`, () => ({ frames: [0, 1, 2, 3].map((f) => bell(opts.size || 0, f)), ox: -2, oy: -18, fps: 2 }));
+    case 'lectern': return cached(`lectern:${!!opts.lit}`, () => ({ frames: opts.lit ? [0, 1].map((f) => lectern(true, f)) : [lectern(false, 0)], ox: 0, oy: -10, fps: 3,
+      light: opts.lit ? { x: 8, y: 0, r: 30, c: [255, 220, 150], i: 0.8 } : null }));
+    case 'candles': return cached('candles', () => ({ frames: [0, 1, 2].map(candles), ox: 0, oy: -8, fps: 6, light: { x: 8, y: -2, r: 48, c: [255, 190, 110], i: 0.9, flicker: true } }));
+    case 'bookpile': return cached('bookpile', () => ({ frames: [bookpile()], ox: 0, oy: 2 }));
+    case 'bench': return cached('bench', () => ({ frames: [bench()], ox: 0, oy: 0, w: 2, h: 1 }));
+    case 'thornWall': return cached('thornWall', () => ({ frames: [0, 1, 2, 3].map(thornWall), ox: 0, oy: -20, fps: 3, w: 3, h: 1, light: { x: 24, y: -4, r: 30, c: [200, 90, 255], i: 0.5 } }));
+    case 'archiveDoor': return cached('archiveDoor', () => ({ frames: [archiveDoor()], ox: -1, oy: -26, w: 3, h: 1 }));
     case 'sparkle': return cached('sparkle', () => ({ frames: [0, 1, 2, 3].map(sparkle), ox: 4, oy: 4, fps: 6, solid: false }));
     default: return null;
   }

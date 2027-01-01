@@ -107,7 +107,7 @@ export function slotSummary(d) {
   const lead = d.party[0];
   return {
     name: CHARS[lead.id].name, level: lead.level, map: (MAPS[d.location.map] || {}).name || '?',
-    time: fmtTime(d.playTime || 0), party: d.party.map((p) => p.id), cleared: d.flags && (d.flags.cleared2 ? 2 : d.flags.cleared ? 1 : 0),
+    time: fmtTime(d.playTime || 0), party: d.party.map((p) => p.id), cleared: d.flags && (d.flags.cleared3 ? 3 : d.flags.cleared2 ? 2 : d.flags.cleared ? 1 : 0),
   };
 }
 

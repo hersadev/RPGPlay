@@ -356,7 +356,8 @@ const EV = {
   },
 
   // ================================================================ Santuario
-  *santuario_enter(f) {
+  *santuario_enter(f, arg) {
+    if (G.flag('cleared2') && !G.flag('ch3')) { yield* ALL.ch3_start(f, arg); return; }
     if (G.flag('cleared2') || G.flag('sanctuaryIntro')) return;
     const p = f.player, capa = f.npc('capa');
     G.set('noSave');
@@ -437,7 +438,7 @@ const EV = {
     G.flags.noSave = false;
     const { EndingScene } = yield* importScreens();
     f.game.replaceAll(new EndingScene(f.game, {
-      chapter: 2, next: 'El Monasterio de Piedragris', then: 'title',
+      chapter: 2, next: 'El Monasterio de Piedragris', then: 'continue',
       location: { map: 'santuario', x: 9, y: 9, dir: 'down' },
     }));
   },

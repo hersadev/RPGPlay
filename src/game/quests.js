@@ -13,9 +13,17 @@ const STEPS = [
   ['ostraelDoor', 'Abre la puerta del templo: dicen que en Ostrael las puertas se abren con luz.'],
   ['cryptSeal', 'Guía la luz por la cripta para romper el sello del fondo.'],
   ['cleared2', 'Alcanza al hombre de la capa gris.'],
+  ['ch3', 'Vuelve a Brisaval.'],
+  ['senderoTop', 'Sube por el sendero del oeste de la aldea hasta el monasterio de Piedragris.'],
+  ['zarzaDone', 'Despeja la entrada del claustro, al norte del patio.'],
+  ['bellHint', 'Busca al abad Severo en el claustro.'],
+  ['monksAwake', 'Despierta a los monjes con las campanas de la capilla.'],
+  ['archivoEnter', 'Baja al archivo por la escalera de la capilla.'],
+  ['tomesPlaced', 'Encuentra los tres tomos del archivo y colócalos en sus atriles.'],
+  ['cleared3', 'Adéntrate en el corazón del archivo.'],
 ];
 
 export function objective() {
   for (const [flag, text] of STEPS) if (!G.flag(flag)) return text;
-  return 'Fin del Capítulo II. La historia continuará...';
+  return 'Fin del Capítulo III. La historia continuará...';
 }

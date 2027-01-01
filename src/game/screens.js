@@ -126,7 +126,7 @@ let seascape = null;
 const getSeascape = () => (seascape ||= new Seascape());
 
 // ------------------------------------------------------------------ Título
-const CHAPTERS = { 1: 'Capítulo I  ·  La Llama Dormida', 2: 'Capítulo II  ·  Las Ruinas de Ostrael' };
+const CHAPTERS = { 1: 'Capítulo I  ·  La Llama Dormida', 2: 'Capítulo II  ·  Las Ruinas de Ostrael', 3: 'Capítulo III  ·  El Monasterio de Piedragris' };
 const TX = 124; // eje del bloque de título (el faro ocupa la derecha)
 export class TitleScene {
   constructor(game) {
@@ -150,7 +150,7 @@ export class TitleScene {
     this.menu = new ListMenu(items, { rows: items.length });
     // El subtítulo sigue al capítulo más avanzado de las partidas guardadas.
     let ch = 1;
-    for (let i = 0; i < Saves.count; i++) { const d = Saves.load(i); if (d && d.flags && d.flags.ch2) ch = 2; }
+    for (let i = 0; i < Saves.count; i++) { const d = Saves.load(i); if (d && d.flags) ch = Math.max(ch, d.flags.ch3 ? 3 : d.flags.ch2 ? 2 : 1); }
     this.subtitle = CHAPTERS[ch];
     // Si «Continuar» acaba de aparecer (llegó una partida de la nube), se selecciona.
     const i = items.findIndex((it) => it.value === (keep && keep !== 'new' ? keep : 'continue'));

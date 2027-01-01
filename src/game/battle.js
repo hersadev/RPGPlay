@@ -5,7 +5,7 @@ import { Music, sfx } from '../engine/audio.js';
 import { Runner } from '../engine/script.js';
 import { makeCanvas, ctx2d, painter, flipH, silhouette, BAYER4 } from '../engine/gfx.js';
 import { drawText, drawOutlined, measure, COLORS } from '../engine/font.js';
-import { SKILLS, ITEMS, ENEMIES, FORMATIONS, FORMATION_POS, ELEMENTS } from '../data/db.js';
+import { SKILLS, ITEMS, ENEMIES, FORMATIONS, FORMATION_POS, TOME_POS, ELEMENTS } from '../data/db.js';
 import { memberSprites, enemyFrames, weaponSprite, rotateNearest, bossBody, HOLD_ANGLE } from '../art/sprites.js';
 import { drawWindow, drawCursor, drawBar, ListMenu } from './ui.js';
 import { G } from './state.js';
@@ -170,6 +170,51 @@ function background(kind) {
     for (const tx of [100, 220]) { g.fillStyle = '#2a2026'; g.fillRect(tx, 40, 4, 12); P.circ(tx + 2, 37, 3, '#ffb347'); P.p(tx + 2, 35, '#fff2b0'); }
     g.fillStyle = '#2e2832'; g.fillRect(0, 84, W, 4);
     for (let y = 88; y < HUD_Y; y++) { const k = (y - 88) / (HUD_Y - 88); g.fillStyle = Math.floor((y - 88) / (2 + k * 6)) % 2 ? '#3a3238' : '#443a40'; g.fillRect(0, y, W, 1); }
+  } else if (kind === 'cliffs') {
+    // atardecer en la montaña: crestas en capas y, al fondo, la torre del monasterio
+    sky('#3a2a4a', '#e0906a', 80);
+    stars(14, 24, 4);
+    P.circ(70, 60, 10, '#ffd8a0'); P.circ(70, 60, 7, '#fff0d0');
+    const ridge = (base, amp, col, seed) => {
+      for (let x = 0; x < W; x++) {
+        const h = base - Math.round(Math.abs(Math.sin(x * 0.018 + seed)) * amp + Math.sin(x * 0.11 + seed * 2) * 3);
+        P.r(x, h, 1, HUD_Y - h, col);
+      }
+    };
+    ridge(70, 30, '#5a4a5e', 0.6);
+    // torre y tejados de Piedragris sobre la cresta
+    g.fillStyle = '#3e3246'; g.fillRect(228, 22, 12, 32); g.fillRect(212, 40, 44, 16);
+    P.poly([[226, 22], [234, 10], [242, 22]], '#3e3246'); P.poly([[208, 40], [232, 32], [260, 40]], '#3e3246');
+    P.r(232, 28, 4, 5, '#ffcf7a');
+    ridge(80, 16, '#44394a', 2.3);
+    for (let x = 6; x < W; x += 17) {
+      const y = 82 + ((x * 5) % 6);
+      for (let j = 0; j < 14; j++) { const w = Math.round(j * 0.55); P.r(x - w, y - 14 + j, w * 2 + 1, 1, '#1f3a32'); }
+    }
+    g.fillStyle = '#6e6450'; g.fillRect(0, 88, W, HUD_Y - 88);
+    for (let y = 88; y < HUD_Y; y += 3) { g.fillStyle = y % 6 ? '#7a6e56' : '#625a48'; g.fillRect(0, y, W, 1); }
+    g.fillStyle = '#9a8262'; for (let y = 92; y < HUD_Y; y++) { const w = 16 + (y - 92) * 3; g.fillRect(170 - w / 2, y, w, 1); }
+    for (let i = 0; i < 50; i++) { const x = (i * 53) % W, y = 90 + ((i * 29) % 36); P.p(x, y, '#949c62'); P.p(x + 1, y - 1, '#b4b87c'); }
+  } else if (kind === 'library') {
+    // el archivo: estanterías hasta el techo, velas y un ventanal de luz muerta
+    g.fillStyle = '#140e0c'; g.fillRect(0, 0, W, HUD_Y);
+    const cols = ['#6a2a30', '#2a3e6a', '#3a5a30', '#8a6a2a', '#4a3262', '#6a4a30'];
+    for (let sy = 4; sy < 80; sy += 13) {
+      g.fillStyle = '#3a2418'; g.fillRect(0, sy + 10, W, 3);
+      for (let x = 0; x < W;) {
+        const bw = 2 + ((x * 7 + sy) % 4), bh = 6 + ((x * 13 + sy * 3) % 4);
+        if ((x * 31 + sy) % 17 !== 0) { g.fillStyle = cols[(x * 3 + sy) % cols.length]; g.fillRect(x, sy + 10 - bh, bw, bh); g.fillStyle = 'rgba(255,220,160,0.18)'; g.fillRect(x, sy + 10 - bh, 1, bh); }
+        x += bw + 1;
+      }
+    }
+    for (const px of [0, 104, 208, 312]) { g.fillStyle = '#2a1a12'; g.fillRect(px, 0, 8, 84); g.fillStyle = '#4a3020'; g.fillRect(px, 0, 2, 84); }
+    g.fillStyle = '#1e1a26'; g.fillRect(140, 8, 40, 50); P.circ(160, 8, 20, '#1e1a26');
+    g.fillStyle = '#3a3a5a'; g.fillRect(144, 12, 32, 46); P.circ(160, 12, 16, '#3a3a5a');
+    g.fillStyle = '#1e1a26'; g.fillRect(159, 0, 2, 58); g.fillRect(144, 34, 32, 2);
+    for (const cx of [60, 260]) { g.fillStyle = '#8a6a2a'; g.fillRect(cx - 1, 60, 2, 22); g.fillRect(cx - 6, 60, 12, 2); for (const dx of [-5, 0, 5]) { g.fillStyle = '#f0e8d4'; g.fillRect(cx + dx - 1, 54, 2, 6); P.p(cx + dx, 52, '#ffcf7a'); } }
+    g.fillStyle = '#2a1c14'; g.fillRect(0, 84, W, 4);
+    for (let y = 88; y < HUD_Y; y++) { const k = (y - 88) / (HUD_Y - 88); g.fillStyle = Math.floor((y - 88) / (2 + k * 6)) % 2 ? '#4a3222' : '#56392a'; g.fillRect(0, y, W, 1); }
+    g.fillStyle = '#6a2a30'; for (let y = 96; y < HUD_Y; y++) { const w = 30 + (y - 96) * 4; g.fillRect(170 - w / 2, y, w, 1); }
   } else {
     sky('#04040e', '#1a1a3e', 100);
     stars(120, 90, 5);
@@ -439,6 +484,7 @@ export class BattleScene {
   enemyAI(e) {
     if (e.d.custom === 'devoraluz') return this.bossAI(e);
     if (e.d.custom === 'centinela') return this.sentinelAI(e);
+    if (e.d.custom === 'bibliotecaria') return this.librarianAI(e);
     const opts = e.d.ai.filter(([id, , flag]) => !(flag === 'once' && e.used[id]));
     const total = opts.reduce((a, [, w]) => a + w, 0);
     let r = Math.random() * total, pickId = opts[0][0];
@@ -489,6 +535,49 @@ export class BattleScene {
     return { unit: e, skill: 'haz_runico', targets: [this.pickPartyTarget()] };
   }
 
+  get tomes() { return this.enemies.filter((x) => x.eid === 'tomo'); }
+
+  /**
+   * Bibliotecaria de Ceniza: invoca tomos y, de vez en cuando, se pone a leer una sentencia
+   * que cae sobre todo el grupo. Una llama en la página interrumpe la lectura.
+   */
+  librarianAI(e) {
+    e.turns = (e.turns || 0) + 1;
+    if (e.reading) return { unit: e, skill: 'sentencia', targets: this.aliveParty, after: 'endReading' };
+    if (!e.phase2 && e.hp < e.maxHp * 0.5) return { unit: e, skill: 'desencuadernar', targets: [e], special: 'unbind' };
+    const books = this.tomes.filter((b) => b.alive && !b.gone);
+    if (e.turns === 1 || (!books.length && e.turns % 3 === 0)) return { unit: e, skill: 'invocar_tomos', targets: [e], special: 'summonTomes' };
+    if (e.turns % (e.phase2 ? 3 : 4) === 2) return { unit: e, skill: 'abrir_libro', targets: [e], special: 'read' };
+    const r = Math.random();
+    if (r < 0.3) return { unit: e, skill: 'ceniza', targets: this.aliveParty };
+    if (r < 0.45) return { unit: e, skill: 'olvido', targets: [this.pickPartyTarget()] };
+    return { unit: e, skill: 'glosa_oscura', targets: [this.pickPartyTarget()] };
+  }
+
+  /** Saca tomos hasta tener n vivos, en los huecos libres alrededor de la Bibliotecaria. */
+  *summonTomes(n) {
+    for (let i = 0; i < TOME_POS.length && this.tomes.filter((b) => b.alive && !b.gone).length < n; i++) {
+      const [hx, hy] = TOME_POS[i];
+      if (this.tomes.some((b) => b.alive && !b.gone && b.hx === hx && b.hy === hy)) continue;
+      const b = new EnemyUnit('tomo', this.enemies.length);
+      b.hx = hx; b.hy = hy; b.atb = rand(0, 0.3); b.appear = 0;
+      this.enemies.push(b);
+      this.spawn('summon', b);
+      sfx('page');
+      yield 0.3;
+    }
+  }
+
+  /** El fuego quema la página que lee la Bibliotecaria. */
+  *burnPage(t) {
+    t.reading = false; t.atb = 0;
+    this.actions = this.actions.filter((a) => a.unit !== t);
+    t.queued = false;
+    sfx('fire'); this.flash('#ff9a3a', 0.5);
+    this.popup(t, '¡Interrumpida!', COLORS.o);
+    yield* this.say('¡La página arde! La lectura se interrumpe.', 1.3);
+  }
+
   // ---------------------------------------------------------------- ejecución
   startNextAction() {
     const a = this.actions.shift();
@@ -530,6 +619,8 @@ export class BattleScene {
       yield* this.say('El ojo de Devoraluz se cierra.', 1);
     }
     if (a.after === 'discharge') u.charged = false;
+    if (a.after === 'endReading') u.reading = false;
+    if (this.pendingBurn) { const b = this.pendingBurn; this.pendingBurn = null; if (b.alive) yield* this.burnPage(b); }
     this.finishAction(u);
     yield* this.bossEvents();
   }
@@ -581,6 +672,7 @@ export class BattleScene {
       yield 0.35;
       const mult = this.elemMult(tgt, e.elem);
       this.damage(tgt, Math.round(e.damage * rand(0.92, 1.08) * (mult.m || 1)), { weak: mult.weak });
+      if (e.elem === 'fire' && tgt.reading && tgt.alive) this.pendingBurn = tgt;
     } else {
       for (const t of targets) {
         sfx('heal'); this.spawn('heal', t);
@@ -693,6 +785,29 @@ export class BattleScene {
   }
 
   *special(u, a) {
+    if (a.special === 'summonTomes') {
+      sfx('magic'); this.flash('#efe4c8', 0.35);
+      yield* this.say('Los libros de las estanterías cobran vida...', 1.1);
+      yield* this.summonTomes(2);
+      return;
+    }
+    if (a.special === 'unbind') {
+      u.phase2 = true;
+      sfx('quake'); this.shake(4, 0.8); this.flash('#ff7a3a', 0.6);
+      yield* this.say('¡La Bibliotecaria se desencuaderna! Sus páginas arden en el aire.', 1.5);
+      yield* this.summonTomes(3);
+      return;
+    }
+    if (a.special === 'read') {
+      sfx('page'); this.flash('#ffcf7a', 0.35);
+      u.reading = true;
+      yield* this.say('La Bibliotecaria abre un libro prohibido y empieza a leer...', 1.4);
+      if (!G.flag('tipReading')) {
+        G.set('tipReading');
+        yield* this.tip('Cuando termine de leer, su sentencia caerá sobre todo el grupo. Mientras tanto, un solo golpe de {g}fuego{/} quemará la página e interrumpirá la lectura. Si no tienes fuego a mano, defiéndete.');
+      }
+      return;
+    }
     if (a.special === 'charge' || a.special === 'overload') {
       sfx('magic'); this.flash('#7fe8ff', 0.5);
       if (a.special === 'overload') {
@@ -806,6 +921,7 @@ export class BattleScene {
     if (crit) { sfx('crit'); this.shake(3, 0.25); }
     else sfx(physical ? 'hit' : 'hit');
     this.damage(t, dmg, { crit, weak: em.weak, resist: em.resist });
+    if (elem === 'fire' && t.reading && t.alive) this.pendingBurn = t;
     if (sk.drain && u.alive) { this.heal(u, Math.round(dmg * 0.6)); }
     if (sk.status && t.alive) this.tryStatus(t, sk.status, sk.chance, false);
     if (!u.isEnemy) u.limit += 4;
@@ -846,6 +962,8 @@ export class BattleScene {
       this.actions = this.actions.filter((a) => a.unit !== t);
       // sin núcleo, los brazos se desmoronan
       if (t.d.custom === 'centinela') for (const arm of this.arms) if (arm.alive) { arm.hp = 0; this.kill(arm); }
+      // sin la Bibliotecaria, los tomos caen al suelo
+      if (t.d.custom === 'bibliotecaria') for (const b of this.tomes) if (b.alive) { b.hp = 0; this.kill(b); }
     } else {
       t.limit = 0;
       this.readyQueue = this.readyQueue.filter((x) => x !== t);
@@ -1166,6 +1284,17 @@ export class BattleScene {
         const x = (i * 29 + Math.sin(t * 0.6 + i) * 10 + 300) % W, y = 84 - ((t * 8 + i * 13) % 84);
         ctx.fillStyle = this.cfg.bg === 'crypt' && i % 2 ? 'rgba(127,232,255,0.45)' : 'rgba(255,214,140,0.5)'; ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
       }
+    } else if (this.cfg.bg === 'library') {
+      // pavesas y motas de polvo que caen entre las estanterías
+      for (let i = 0; i < 16; i++) {
+        const x = (i * 41 + Math.sin(t * 0.5 + i) * 12 + 200) % W, y = (t * (6 + (i % 4) * 2) + i * 19) % 86;
+        ctx.fillStyle = i % 3 ? 'rgba(255,230,190,0.35)' : 'rgba(255,140,70,0.6)'; ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
+      }
+    } else if (this.cfg.bg === 'cliffs') {
+      for (let i = 0; i < 10; i++) {
+        const y = 20 + ((i * 17) % 60), x = ((t * (26 + i * 4) + i * 70) % (W + 60)) - 30;
+        ctx.fillStyle = 'rgba(255,220,200,0.18)'; ctx.fillRect(Math.round(x), y, 7, 1);
+      }
     } else if (this.cfg.bg === 'tower') {
       for (let i = 0; i < 10; i++) {
         const x = (i * 33 + t * 6) % W, y = 80 - ((t * 14 + i * 19) % 80);
@@ -1269,6 +1398,15 @@ export class BattleScene {
       ctx.globalCompositeOperation = 'lighter';
       ctx.globalAlpha = (e.charged ? 0.5 : 0.25) * k + 0.15;
       P.circ(cx, cy, e.charged ? 12 : 8, e.phase2 ? '#ff7a3a' : '#7fe8ff');
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    }
+    if (e.d.custom === 'bibliotecaria' && (e.reading || e.phase2)) {
+      // el libro brilla mientras lee; desencuadernada, arde por dentro
+      const k = 0.5 + Math.sin(this.t * (e.reading ? 10 : 3)) * 0.5;
+      const P = painter(ctx);
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = (e.reading ? 0.55 : 0.2) * k + 0.12;
+      P.circ(x + 45, y + 58, e.reading ? 14 : 9, e.reading ? '#ffcf7a' : '#ff7a3a');
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     }
     if (e.flash > 0) ctx.drawImage(silhouetteCache(img, '#ffffff'), x, y);
